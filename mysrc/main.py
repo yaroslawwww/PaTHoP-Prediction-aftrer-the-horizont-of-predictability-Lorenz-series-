@@ -133,6 +133,7 @@ class Templates:
             self.train_set = np.concatenate(all_train_sets, axis=1)
             self.affiliation_matrix = np.concatenate(affiliation_matrix, axis=1)
 
+
 class TSProcessor:
     def __init__(self, k=16, mu=0.45):
         self.ts_number = None
@@ -141,15 +142,15 @@ class TSProcessor:
         self.k, self.mu = k, mu
         self.motifs = None
 
-    def fit(self, time_series_list, template_length, max_template_spread, p):
+    def fit(self, time_series_list, template_length, max_template_spread, p, metric_name):
         print("Фиттинг\n")
         self.templates_ = Templates(template_length, max_template_spread)
         wishart = Wishart(k=self.k, mu=self.mu)
         self.motifs = dict()
         self.templates_.create_train_set(time_series_list)
-        file_path = f"/home/ikvasilev/PaTHoP/assets/labels/{sys.argv[1]}_share_{p}.npz"
+        file_path = f"/home/ikvasilev/PaTHoP/assets/labels/{sys.argv[1]}_{sys.argv[2]}_{sys.argv[3]}_share_{p}_0.01.npz"
 
-        all_metrics = []
+        all_metric_values = []  # Список значений метрики для каждого шаблона
         if os.path.exists(file_path):
             save_labels = np.load(file_path)
             z_vectors = self.templates_.train_set
@@ -157,32 +158,16 @@ class TSProcessor:
                 inf_mask = ~np.isinf(z_vectors[template]).any(axis=1)
                 temp_z_v = z_vectors[template][inf_mask]
                 wishart.labels_ = save_labels[f"arr_{template}"]
-                cluster_labels = np.unique(wishart.labels_[wishart.labels_ > 0])  # Исключаем шум (0)
+                cluster_labels = np.unique(wishart.labels_[wishart.labels_ > 0])
                 motifs = [temp_z_v[wishart.labels_ == i].mean(axis=0) for i in cluster_labels if i > 0]
                 if template in self.motifs:
                     self.motifs[template] = np.vstack([self.motifs[template], np.array(motifs)])
                 else:
                     self.motifs[template] = np.array(motifs) if motifs else np.array([])
 
-                # Вычисление метрик для кластеров, исключая шум
-                assigned_mask = wishart.labels_ > 0  # Исключаем метку 0 (шум)
-                if np.sum(assigned_mask) > 0 and len(np.unique(wishart.labels_[assigned_mask])) > 1:
-                    X_assigned = temp_z_v[assigned_mask]
-                    labels_assigned = wishart.labels_[
-                                          assigned_mask] - 1  # Сдвигаем метки для метрик (1,2,3... -> 0,1,2...)
-                    # Calculate clustering metrics using compute_metrics_sequential
-                    clustering_metrics = compute_metrics_sequential(X_assigned, labels_assigned)
-                    # Calculate noise percentage using original labels
-                    noise_percentage = (np.sum(wishart.labels_ == 0) / len(wishart.labels_) * 100) if len(
-                        wishart.labels_) > 0 else 0
-                    # Calculate average cluster size using labels_assigned
-                    avg_cluster_size = np.mean(
-                        [np.sum(labels_assigned == i) for i in np.unique(labels_assigned)]) if len(
-                        np.unique(labels_assigned)) > 0 else 0
-                    # Combine all metrics
-                    metrics = {**clustering_metrics, 'noise_percentage': noise_percentage,
-                               'avg_cluster_size': avg_cluster_size}
-                    all_metrics.append(metrics)
+                # Вычисление одной метрики
+                metric_value = compute_single_metric(temp_z_v, wishart.labels_, metric_name)
+                all_metric_values.append(metric_value)
         else:
             save_labels = []
             z_vectors = self.templates_.train_set
@@ -198,19 +183,9 @@ class TSProcessor:
                 else:
                     self.motifs[template] = np.array(motifs) if motifs else np.array([])
 
-                assigned_mask = wishart.labels_ > 0
-                if np.sum(assigned_mask) > 0 and len(np.unique(wishart.labels_[assigned_mask])) > 1:
-                    X_assigned = temp_z_v[assigned_mask]
-                    labels_assigned = wishart.labels_[assigned_mask] - 1
-                    clustering_metrics = compute_metrics_sequential(X_assigned, labels_assigned)
-                    noise_percentage = (np.sum(wishart.labels_ == 0) / len(wishart.labels_) * 100) if len(
-                        wishart.labels_) > 0 else 0
-                    avg_cluster_size = np.mean(
-                        [np.sum(labels_assigned == i) for i in np.unique(labels_assigned)]) if len(
-                        np.unique(labels_assigned)) > 0 else 0
-                    metrics = {**clustering_metrics, 'noise_percentage': noise_percentage,
-                               'avg_cluster_size': avg_cluster_size}
-                    all_metrics.append(metrics)
+                # Вычисление одной метрики
+                metric_value = compute_single_metric(temp_z_v, wishart.labels_, metric_name)
+                all_metric_values.append(metric_value)
 
             if save_labels:
                 np.savez(file_path, *save_labels)
@@ -219,22 +194,17 @@ class TSProcessor:
             if self.motifs[template].size > 0:
                 self.motifs[template] = np.array(self.motifs[template])
 
-        if all_metrics:
-            metric_names = all_metrics[0].keys()
-            averaged_metrics = {name: np.nanmean([m[name] for m in all_metrics if name in m]) for name in metric_names}
-        else:
-            averaged_metrics = {name: np.nan for name in
-                                ['rmsstd', 'r2', 'calinski_harabasz', 'i_index', 'davies_bouldin', 'xie_beni',
-                                 'sd_index', 'noise_percentage', 'avg_cluster_size']}
+        # Усреднение значений метрики по всем шаблонам
+        averaged_metric = np.nanmean(all_metric_values) if all_metric_values else np.nan
+        return averaged_metric
 
-        return averaged_metrics
 
-def compute_for_p(p):
-    general_size = 10000
-    r_values = [28, 35]
+def compute_for_p(share, metric_name,deviation):
+    general_size = 5000
+    r_values = [28, 28 + deviation]
     dt = 0.001
-    shares = [p, 1 - p]
-    ts_size = [int(p * general_size), int((1 - p) * general_size)]
+    shares = [share, 1 - share]
+    ts_size = [int(share * general_size), int((1 - share) * general_size)]
 
     list_ts = []
     for i, r in enumerate(r_values):
@@ -245,35 +215,41 @@ def compute_for_p(p):
     template_length = 4
     max_template_spread = 10
     tsproc = TSProcessor(k=16, mu=0.45)
-    metrics = tsproc.fit(list_ts, template_length, max_template_spread, p)
-    print(metrics)
-    return p, metrics
+    metric_value = tsproc.fit(list_ts, template_length, max_template_spread, share, metric_name)
+    print(f"p={share}, {metric_name}={metric_value}")
+    return share, metric_value
+
 
 def main():
+    if len(sys.argv) < 3:
+        print("Использование: python скрипт.py <эксперимент> <метрика>")
+        sys.exit(1)
+
     experiment = sys.argv[1]
+    metric_name = sys.argv[2]  # Получаем имя метрики из аргументов
+    deviation = float(sys.argv[3])
     proportions = np.arange(0.001, 1, 0.025)
     results = []
 
     with ProcessPoolExecutor() as executor:
-        future_to_p = {executor.submit(compute_for_p, p): p for p in proportions}
-
-        for future in as_completed(future_to_p):
-            p = future_to_p[future]
-            result = future.result()
-            results.append(result)
+        futures = [executor.submit(compute_for_p, p, metric_name,deviation) for p in proportions]
+        for future in tqdm(as_completed(futures), total=len(proportions)):
+            results.append(future.result())
 
     results.sort(key=lambda x: x[0])
 
-    os.makedirs(f'/home/ikvasilev/PaTHoP/assets/results/{experiment}', exist_ok=True)
+    # Создаем директорию для результатов
+    result_dir = f'/home/ikvasilev/PaTHoP/assets/results/{experiment}'
+    os.makedirs(result_dir, exist_ok=True)
 
-    with open(f'/home/ikvasilev/PaTHoP/assets/results/{experiment}/metrics.txt', 'w') as f:
-        f.write('p,rmsstd,r2,calinski_harabasz,i_index,davies_bouldin,xie_beni,sd_index,noise_percentage,avg_cluster_size\n')
-        for p, metrics in results:
-            line = f'{p},'
-            for name in ['rmsstd', 'r2', 'calinski_harabasz', 'i_index', 'davies_bouldin', 'xie_beni', 'sd_index', 'noise_percentage', 'avg_cluster_size']:
-                line += f'{metrics[name]},'
-            line = line.rstrip(',')
-            f.write(line + '\n')
+    # Сохраняем в файл с именем метрики
+    result_file = os.path.join(result_dir, f"{metric_name}.txt")
+    with open(result_file, 'a') as f:
+        f.write('share,metric_value\n')
+        for share, metric_value in results:
+            f.write(f"{share},{metric_value}\n")
+    print(f"Результаты сохранены в {result_file}")
+
 
 if __name__ == '__main__':
     main()

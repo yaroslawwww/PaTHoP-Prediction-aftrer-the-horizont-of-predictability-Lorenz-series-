@@ -1,3 +1,27 @@
 #!/bin/bash
+# Список всех поддерживаемых метрик
+metrics=(
+    "wss"
+    "r2"
+    "silhouette"
+    "calinski_harabasz"
+    "xie_beni"
+    "dunn_index"
+    "davies_bouldin"
+    "sd_index"
+    "sdbw_index"
+    "cvnn2_index"
+    "noise_percentage"
+    "avg_cluster_size"
+)
 
-sbatch -A proj_1685 ./bash metrics_experiment
+# Значения параметра для третьего аргумента
+param_values=("0.001" "0.01" "0.1")
+
+experiment_name="metrics_experiment"
+
+for metric in "${metrics[@]}"; do
+    for param in "${param_values[@]}"; do
+        sbatch -A proj_1685 ./bash "$experiment_name" "$metric" "$param"
+    done
+done

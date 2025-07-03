@@ -1,11 +1,11 @@
 #!/bin/bash
 #SBATCH --job-name=prediction
-#SBATCH -c 10
+#SBATCH -c 40
 #SBATCH --time=72:00:00
 #SBATCH --output=/home/ikvasilev/PaTHoP/assets/logs/prediction_multiple_ts_%j.log
 source ~/.bashrc
 conda activate myenv
 
-scontrol update job=$SLURM_JOB_ID JobName="prediction_$1"
+scontrol update job=$SLURM_JOB_ID JobName="prediction_$1_$2_$3"
 #
-python ./main.py $1
+python ./main.py $1 $2 $3
