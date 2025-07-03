@@ -7,6 +7,7 @@ import multiprocessing
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import os
 
+from metrics_calc import *
 class Lorentz:
     def __init__(self, s=10, b=8/3):
         self.s = s
@@ -146,7 +147,7 @@ class TSProcessor:
         wishart = Wishart(k=self.k, mu=self.mu)
         self.motifs = dict()
         self.templates_.create_train_set(time_series_list)
-        file_path = f"/home/ikvasilev/PaTHoP/assets/labels/{experiment}_share_{p}.npz"
+        file_path = f"/home/ikvasilev/PaTHoP/assets/labels/{sys.argv[1]}_share_{p}.npz"
 
         all_metrics = []
         if os.path.exists(file_path):
