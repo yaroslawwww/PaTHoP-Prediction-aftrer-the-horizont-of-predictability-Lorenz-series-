@@ -127,6 +127,8 @@ class Templates:
         affiliation_matrix = []
         for i, time_series in enumerate(time_series_list):
             data = np.array(time_series.train) if time_series.train is not None else np.array(time_series.values)
+            if len(data) < 5:
+                continue
             self.add_data_to_train_set(data, all_train_sets)
             self.add_data_to_affiliation_matrix(data, affiliation_matrix, i)
         if all_train_sets:
@@ -164,9 +166,13 @@ class TSProcessor:
                     self.motifs[template] = np.vstack([self.motifs[template], np.array(motifs)])
                 else:
                     self.motifs[template] = np.array(motifs) if motifs else np.array([])
-
+                # print(wishart.labels_)
+                # print(np.sum(wishart.labels_)/len(wishart.labels_))
+                # break
                 # Вычисление одной метрики
                 metric_value = compute_single_metric(temp_z_v, wishart.labels_, metric_name)
+                # print(np.sum(wishart.labels_==0),'sum')
+                # print(len(wishart.labels_))
                 all_metric_values.append(metric_value)
         else:
             save_labels = []
@@ -182,9 +188,12 @@ class TSProcessor:
                     self.motifs[template] = np.vstack([self.motifs[template], np.array(motifs)])
                 else:
                     self.motifs[template] = np.array(motifs) if motifs else np.array([])
-
+                # print(wishart.labels_)
+                # print(np.sum(wishart.labels_==0) / len(wishart.labels_))
+                # break
                 # Вычисление одной метрики
                 metric_value = compute_single_metric(temp_z_v, wishart.labels_, metric_name)
+                # print(metric_value)
                 all_metric_values.append(metric_value)
 
             if save_labels:
@@ -226,6 +235,8 @@ def main():
     metric_name = sys.argv[2]  # Получаем имя метрики из аргументов
     deviation = float(sys.argv[3])
     proportions = np.arange(0.001, 1, (1-0.001)/16)
+    proportions = np.concatenate(([0], proportions, [1]))
+
     results = []
 
     with ProcessPoolExecutor() as executor:

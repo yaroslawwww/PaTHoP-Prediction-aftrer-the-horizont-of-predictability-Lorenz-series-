@@ -1,69 +1,8 @@
 # coding: utf-8
-import copy
-from collections import defaultdict
-from itertools import product
-from math import gamma
-
 import numpy as np
-import pandas as pd
-from scipy.spatial.distance import squareform, pdist
-from sklearn.neighbors import NearestNeighbors, BallTree
-from tqdm import tqdm
-
-# import cupy as cp
-# from cupyx.scipy.spatial.distance import cdist
-# from itertools import product
 from collections import defaultdict
-import math
-
-# coding: utf-8
-def partition(arr, l, r):
-    x = arr[r]
-    i = l
-    for j in range(l, r):
-
-        if arr[j] <= x:
-            arr[i], arr[j] = arr[j], arr[i]
-            i += 1
-
-    arr[i], arr[r] = arr[r], arr[i]
-    return i
-
-
-def QuickSelectWithLR(array, left, right, k):
-    if 0 < k <= right - left + 1:
-        index = partition(array, left, right)
-        if index - left == k - 1:
-            return array[index]
-        if index - left > k - 1:
-            return QuickSelectWithLR(array, left, index - 1, k)
-        return QuickSelectWithLR(array, index + 1, right,
-                                 k - index + left - 1)
-
-
-def QuickSelect(array, k):
-    return QuickSelectWithLR(array, 0, len(array) - 1, k)
-
-def volume(radius, dim):
-    return np.pi ** (dim / 2) * radius ** dim / gamma(dim / 2 + 1)
-
-
-class UnionFind:
-    def __init__(self):
-        self.parent = {}
-
-    def find(self, x):
-        if x not in self.parent:
-            self.parent[x] = x
-        if self.parent[x] != x:
-            self.parent[x] = self.find(self.parent[x])
-        return self.parent[x]
-
-    def union(self, x, y):
-        fx = self.find(x)
-        fy = self.find(y)
-        if fx != fy:
-            self.parent[fy] = fx
+from math import gamma
+from sklearn.neighbors import NearestNeighbors, BallTree
 
 
 class Wishart:
@@ -73,113 +12,115 @@ class Wishart:
         self.clusters_centers_ = None
         self.center = None
 
-    def significant(self, cluster_points_significances):
-        """Реализация как в Wishartprev: max разница между всеми парами точек."""
-        max_diff = 0
-        # Перебор всех пар точек в кластере
-        for i, j in product(cluster_points_significances, repeat=2):
-            diff = abs(i - j)
-            if diff > max_diff:
-                max_diff = diff
-        return max_diff >= self.mu
+    def significant(self, cluster_points, significances):
+        if not cluster_points or len(cluster_points) == 0:
+            return False
+        sigs = [significances[i] for i in cluster_points]
+        return max(sigs) - min(sigs) >= self.mu
 
-    def fit(self, z_vectors, tqdms=False):
-        z_vectors = np.asarray(z_vectors)
-        n, dim = z_vectors.shape
-        labels = np.zeros(n, dtype=int)
-        completed = {0: False}
-        cluster_counter = 1
-        uf = UnionFind()
+    def fit(self, X):
+        X = np.asarray(X)
+        n = X.shape[0]
+        dim = X.shape[1] if X.ndim > 1 else 1
 
-        # Compute k-distances using NearestNeighbors
+        # Вычисление k-distance
         knn = NearestNeighbors(n_neighbors=self.k + 1)
-        knn.fit(z_vectors)
-        k_distances = knn.kneighbors(z_vectors, return_distance=True)[0][:, self.k]
+        knn.fit(X)
+        k_distances = knn.kneighbors(X, return_distance=True)[0][:, self.k]
 
-        # Precompute significance values
-        r = k_distances
-        volumes = (np.pi ** (dim / 2) * r ** dim) / math.gamma(dim / 2 + 1)
-        significance_values = self.k / (volumes * n)
+        # Вычисление значимостей (ИСПРАВЛЕННАЯ СТРОКА)
+        volumes = (np.pi ** (dim / 2) * k_distances ** dim) / gamma(dim / 2 + 1)
+        significances = self.k / (np.maximum(volumes, 1e-9) * n)  # Добавлена закрывающая скобка
 
-        processed_order = np.argsort(k_distances)
+        # Инициализация структур данных
+        labels = np.zeros(n, dtype=int)
+        clusters = defaultdict(list)
+        completed = defaultdict(bool)  # Автоматически False для новых ключей
+        completed[0] = False  # Шум никогда не завершается
+        next_label = 1
+        processed = set()
 
-        # Build BallTree for range queries
-        tree = BallTree(z_vectors)
-        processed_order = tqdm(processed_order) if tqdms else processed_order
-        for i in processed_order:
-            xi = z_vectors[i:i + 1]
+        # BallTree для эффективного поиска соседей
+        tree = BallTree(X)
+
+        # Стабильная сортировка: при одинаковых расстояниях - по индексу
+        order = np.lexsort((np.arange(len(k_distances)), k_distances))
+
+        for i in order:
+            processed.add(i)
+            xi = X[i:i + 1]
+
+            # Находим всех соседей в радиусе k-distance
             neighbors = tree.query_radius(xi, r=k_distances[i])[0]
-            neighbors = np.setdiff1d(neighbors, [i])  # Exclude self
+            neighbors = [j for j in neighbors if j != i and j in processed]  # Только обработанные
 
-            neighbor_roots = set()
-            cluster_members = {}
-            for n in neighbors:
-                lbl = labels[n]
-                if lbl == 0:
-                    continue
-                root = uf.find(lbl)
-                neighbor_roots.add(root)
-                if root not in cluster_members:
-                    cluster_members[root] = []
-                cluster_members[root].append(n)
+            # Группируем соседей по кластерам (исключая шум)
+            neighbor_labels = set()
+            cluster_points_map = defaultdict(list)
+            for j in neighbors:
+                lbl = labels[j]
+                if lbl != 0:  # Игнорируем шум при группировке
+                    neighbor_labels.add(lbl)
+                    cluster_points_map[lbl].append(j)
 
-            neighbor_roots = [r for r in neighbor_roots if not completed.get(r, False)]
-
-            if len(neighbor_roots) == 0:
-                new_label = cluster_counter
-                labels[i] = new_label
-                uf.union(new_label, new_label)  # Ensure parent exists
-                completed[new_label] = False
-                cluster_counter += 1
-                continue
-
-            if len(neighbor_roots) == 1:
-                target = neighbor_roots[0]
-                labels[i] = target
-                continue
-
-            cluster_significances = {}
-            for root in neighbor_roots:
-                members = cluster_members[root]
-                if not members:
-                    continue
-                cluster_significances[root] = significance_values[members]
-
-            significant_clusters = [
-                r for r in cluster_significances
-                if self.significant(cluster_significances[r])
-            ]
-
-            if len(significant_clusters) > 1:
+            # Проверка завершенных кластеров (только ненулевые)
+            non_zero_labels = [lbl for lbl in neighbor_labels if lbl != 0]
+            if non_zero_labels and all(completed[lbl] for lbl in non_zero_labels):
                 labels[i] = 0
-                for r in significant_clusters:
-                    completed[r] = True
+                clusters[0].append(i)
                 continue
 
-            if significant_clusters:
-                target = significant_clusters[0]
-            else:
-                target = min(neighbor_roots, key=lambda r: np.mean(z_vectors[labels == r], axis=0).sum())
+            # Активные кластеры (не завершенные и не шум)
+            active_labels = [lbl for lbl in neighbor_labels if not completed[lbl]]
 
+            # Создаем новый кластер если нет активных
+            if not active_labels:
+                new_label = next_label
+                labels[i] = new_label
+                clusters[new_label] = [i]
+                completed[new_label] = False
+                next_label += 1
+                continue
+
+            # Проверка значимости кластеров
+            significant_labels = []
+            for lbl in active_labels:
+                if self.significant(clusters[lbl], significances):
+                    significant_labels.append(lbl)
+
+            # Обработка множества значимых кластеров
+            if len(significant_labels) > 1:
+                labels[i] = 0
+                clusters[0].append(i)
+                # Завершаем только значимые кластеры
+                for lbl in significant_labels:
+                    completed[lbl] = True
+                continue
+
+            # Выбор целевого кластера (предпочтение значимым)
+            target = min(significant_labels) if significant_labels else min(active_labels)
+
+            # Присоединение точки к кластеру
             labels[i] = target
-            for r in neighbor_roots:
-                if r != target:
-                    uf.union(target, r)
+            clusters[target].append(i)
 
-        # Resolve final labels using union-find
-        for i in range(n):
-            if labels[i] != 0:
-                labels[i] = uf.find(labels[i])
+            # Объединение кластеров
+            for lbl in active_labels:
+                if lbl != target:
+                    # Перемещаем точки
+                    for idx in clusters[lbl]:
+                        labels[idx] = target
+                        clusters[target].append(idx)
+                    # Очищаем старый кластер
+                    clusters[lbl] = []
+                    completed[lbl] = True  # Помечаем как завершенный
 
-        # Update cluster centers and labels
-        unique_labels = np.unique(labels)
-        self.clusters_centers_ = {}
-        for l in unique_labels:
-            if l == 0:
-                continue
-            mask = (labels == l)
-            self.clusters_centers_[l] = z_vectors[mask].mean(axis=0)
-
+        # Финализация результатов
         self.labels_ = labels
-        self.center = z_vectors.mean(axis=0)
+        self.center = X.mean(axis=0)
+        self.clusters_centers_ = {}
+        for lbl, points in clusters.items():
+            if lbl != 0 and points:  # Игнорируем шум и пустые кластеры
+                self.clusters_centers_[lbl] = X[points].mean(axis=0)
+
         return self

@@ -1,32 +1,4 @@
 #!/bin/bash
-# Список всех поддерживаемых метрик
-#source ~/.bashrc
-#conda activate modern_env
-#
-#metrics=(
-#    "calinski_harabasz"
-#    "xie_beni"
-#    "dunn_index"
-#    "davies_bouldin"
-#    "sd_index"
-#    "sdbw_index"
-#    "cvnn2_index"
-#    "noise_percentage"
-#    "avg_cluster_size"
-#)
-#
-## Значения параметра для третьего аргумента
-#param_values=("0.001" "0.01" "0.1")
-#
-#experiment_name="metrics_experiment"
-##for param in "${param_values[@]}"; do
-##      sbatch -A proj_1685 ./bashgpu "$experiment_name" "silhouette" "$param"
-##done
-#for metric in "${metrics[@]}"; do
-#    for param in "${param_values[@]}"; do
-#        sbatch -A proj_1685 ./bash "$experiment_name" "$metric" "$param"
-#    done
-#done
 # Активация virtualenv от текущего пользователя (без sudo)
 # Установка cpulimit при необходимости
 if ! command -v cpulimit &> /dev/null; then
@@ -51,11 +23,18 @@ if ! command -v python &> /dev/null; then
     exit 1
 fi
 
+# Полный список метрик
 metrics=(
-    "noise_percentage"
+    'wss'
+    'r2'
+    'calinski_harabasz'
+    'xie_beni'
+    'davies_bouldin'
+    'sd_index'
+    'avg_cluster_size'
 )
 
-param_values=("0.001" "0.01" "0.1")
+param_values=("0.001" "0.01" )
 
 experiment_name="metrics_experiment"
 
