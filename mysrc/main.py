@@ -6,7 +6,7 @@ import os.path
 import multiprocessing
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import os
-
+import psutil
 from metrics_calc import *
 class Lorentz:
     def __init__(self, s=10, b=8/3):
@@ -148,7 +148,7 @@ class TSProcessor:
         wishart = Wishart(k=self.k, mu=self.mu)
         self.motifs = dict()
         self.templates_.create_train_set(time_series_list)
-        file_path = f"/home/ikvasilev/PaTHoP/assets/labels/{sys.argv[1]}_{sys.argv[2]}_{sys.argv[3]}_share_{p}_0.01.npz"
+        file_path = f"/home/yarik/Gromov/PaTHoP/assets/labels/{sys.argv[1]}_{sys.argv[3]}_share_{p}_0.01.npz"
 
         all_metric_values = []  # Список значений метрики для каждого шаблона
         if os.path.exists(file_path):
@@ -221,14 +221,11 @@ def compute_for_p(share, metric_name,deviation):
 
 
 def main():
-    if len(sys.argv) < 3:
-        print("Использование: python скрипт.py <эксперимент> <метрика>")
-        sys.exit(1)
 
     experiment = sys.argv[1]
     metric_name = sys.argv[2]  # Получаем имя метрики из аргументов
     deviation = float(sys.argv[3])
-    proportions = np.arange(0.001, 1, 0.025)
+    proportions = np.arange(0.001, 1, (1-0.001)/16)
     results = []
 
     with ProcessPoolExecutor() as executor:
@@ -240,6 +237,8 @@ def main():
 
     # Создаем директорию для результатов
     result_dir = f'/home/ikvasilev/PaTHoP/assets/results/{experiment}'
+    result_dir = f'/home/yarik/Gromov/PaTHoP/assets/results/{experiment}'
+
     os.makedirs(result_dir, exist_ok=True)
 
     # Сохраняем в файл с именем метрики

@@ -42,39 +42,6 @@ def compute_r2(X, labels):
         return 1 - wss / tss
 
 
-# 3. Silhouette Score
-def compute_silhouette(X, labels):
-    non_noise_mask = (labels != 0)
-    X_clean = X[non_noise_mask]
-    labels_clean = labels[non_noise_mask]
-
-    n = len(X_clean)
-    if n == 0:
-        return 0.0
-
-    unique_labels = np.unique(labels_clean)
-    K = len(unique_labels)
-    if K <= 1:
-        return 0.0
-
-    D = cdist(X_clean, X_clean, 'euclidean')
-    silhouette_vals = np.zeros(n)
-    for i in range(n):
-        cluster_i = labels_clean[i]
-        mask_same = labels_clean == cluster_i
-        a_i = np.mean(D[i, mask_same]) if np.sum(mask_same) > 1 else 0
-        b_vals = []
-        for k in unique_labels:
-            if k == cluster_i:
-                continue
-            mask_other = labels_clean == k
-            dist = np.mean(D[i, mask_other])
-            b_vals.append(dist)
-        b_i = np.min(b_vals) if b_vals else 0
-        s_i = (b_i - a_i) / max(a_i, b_i) if max(a_i, b_i) > 0 else 0
-        silhouette_vals[i] = s_i
-    return np.mean(silhouette_vals)
-
 
 # 4. Calinski-Harabasz Index
 def compute_calinski_harabasz(X, labels):
@@ -319,7 +286,7 @@ def compute_cvnn2_index(X, labels, k_neighbors=5):
 
 
 # 11. Процент шума (без изменений)
-def compute_noise_percentage(labels):
+def compute_noise_percentage(X,labels):
     return np.sum(labels == 0) / len(labels) * 100
 
 
@@ -337,7 +304,6 @@ def compute_avg_cluster_size(X, labels):
 METRIC_FUNCTIONS = {
     'wss': compute_wss,
     'r2': compute_r2,
-    'silhouette': compute_silhouette,
     'calinski_harabasz': compute_calinski_harabasz,
     'xie_beni': compute_xie_beni,
     'dunn_index': compute_dunn_index,
