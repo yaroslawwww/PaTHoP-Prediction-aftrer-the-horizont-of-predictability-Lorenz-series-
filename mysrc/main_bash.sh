@@ -12,7 +12,7 @@ metrics=(
 )
 
 # Значения параметра для третьего аргумента
-param_values=("0.001" "0.01" "0.1")
+param_values=("0.001" "0.1" "1")
 
 experiment_name="metrics_experiment"
 
