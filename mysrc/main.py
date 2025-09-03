@@ -1,5 +1,6 @@
 import sys
 import numpy as np
+from sklearn.metrics import adjusted_rand_score
 from tqdm import tqdm
 from WishartClusterizationAlgorithm import Wishart
 import os.path
@@ -144,15 +145,15 @@ class TSProcessor:
         self.k, self.mu = k, mu
         self.motifs = None
 
-    def fit(self, time_series_list, template_length, max_template_spread, p, metric_name):
+    def fit(self, time_series_list, template_length, max_template_spread):
         print("Фиттинг\n")
         self.templates_ = Templates(template_length, max_template_spread)
         wishart = Wishart(k=self.k, mu=self.mu)
         self.motifs = dict()
         self.templates_.create_train_set(time_series_list)
-        file_path = f"/home/yarik/Gromov/PaTHoP/assets/labels/{sys.argv[1]}_{sys.argv[3]}_share_{p}_0.01.npz"
-
-        all_metric_values = []  # Список значений метрики для каждого шаблона
+        file_path = f"/home/yarik/Gromov/PaTHoP/assets/labels/clusters_diff.npz"
+        self.labels_ = {}  # Для хранения меток кластеров по шаблонам
+        self.affiliations_ = {}  # Для хранения принадлежности точек к исходным рядам
         if os.path.exists(file_path):
             save_labels = np.load(file_path)
             z_vectors = self.templates_.train_set
@@ -166,14 +167,9 @@ class TSProcessor:
                     self.motifs[template] = np.vstack([self.motifs[template], np.array(motifs)])
                 else:
                     self.motifs[template] = np.array(motifs) if motifs else np.array([])
-                # print(wishart.labels_)
-                # print(np.sum(wishart.labels_)/len(wishart.labels_))
-                # break
-                # Вычисление одной метрики
-                metric_value = compute_single_metric(temp_z_v, wishart.labels_, metric_name)
-                # print(np.sum(wishart.labels_==0),'sum')
-                # print(len(wishart.labels_))
-                all_metric_values.append(metric_value)
+            self.labels_[template] = wishart.labels_
+            self.affiliations_[template] = self.templates_.affiliation_matrix[template][inf_mask]
+
         else:
             save_labels = []
             z_vectors = self.templates_.train_set
@@ -188,13 +184,9 @@ class TSProcessor:
                     self.motifs[template] = np.vstack([self.motifs[template], np.array(motifs)])
                 else:
                     self.motifs[template] = np.array(motifs) if motifs else np.array([])
-                # print(wishart.labels_)
-                # print(np.sum(wishart.labels_==0) / len(wishart.labels_))
-                # break
-                # Вычисление одной метрики
-                metric_value = compute_single_metric(temp_z_v, wishart.labels_, metric_name)
-                # print(metric_value)
-                all_metric_values.append(metric_value)
+            self.labels_[template] = wishart.labels_
+            self.affiliations_[template] = self.templates_.affiliation_matrix[template][inf_mask]
+
 
             if save_labels:
                 np.savez(file_path, *save_labels)
@@ -203,63 +195,71 @@ class TSProcessor:
             if self.motifs[template].size > 0:
                 self.motifs[template] = np.array(self.motifs[template])
 
-        # Усреднение значений метрики по всем шаблонам
-        averaged_metric = np.nanmean(all_metric_values) if all_metric_values else np.nan
-        return averaged_metric
 
-
-def compute_for_p(share, metric_name,deviation):
-    general_size = 5000
-    r_values = [28, 28 + deviation]
-    dt = 0.001
-    shares = [share, 1 - share]
-    ts_size = [int(share * general_size), int((1 - share) * general_size)]
-
-    list_ts = []
-    for i, r in enumerate(r_values):
-        size = ts_size[i]
-        ts = TimeSeries("Lorentz", size=size, r=r, dt=dt)
-        list_ts.append(ts)
-
-    template_length = 4
-    max_template_spread = 10
-    tsproc = TSProcessor(k=16, mu=0.45)
-    metric_value = tsproc.fit(list_ts, template_length, max_template_spread, share, metric_name)
-    print(f"p={share}, {metric_name}={metric_value}")
-    return share, metric_value
 
 
 def main():
+    # Параметры генерации временных рядов
+    size = 5000
+    dt = 0.001
+    r_values = [28, 28.01, 28.001]
 
-    experiment = sys.argv[1]
-    metric_name = sys.argv[2]  # Получаем имя метрики из аргументов
-    deviation = float(sys.argv[3])
-    proportions = np.arange(0.001, 1, (1-0.001)/16)
-    proportions = np.concatenate(([0], proportions, [1]))
+    # Генерация трех временных рядов
+    time_series_list = []
+    for r in r_values:
+        ts = TimeSeries(series_type="Lorentz", size=size, r=r, dt=dt)
+        time_series_list.append(ts)
 
-    results = []
+    # Параметры кластеризации
+    template_length = 4
+    max_template_spread = 10
+    k = 16
+    mu = 0.45
 
-    with ProcessPoolExecutor() as executor:
-        futures = [executor.submit(compute_for_p, p, metric_name,deviation) for p in proportions]
-        for future in tqdm(as_completed(futures), total=len(proportions)):
-            results.append(future.result())
+    # Создаем два объединения: (ряд0, ряд1) и (ряд0, ряд2)
+    combinations = [
+        [time_series_list[0], time_series_list[1]],
+        [time_series_list[0], time_series_list[2]]
+    ]
 
-    results.sort(key=lambda x: x[0])
+    # Словари для хранения результатов кластеризации
+    all_labels = {}
 
-    # Создаем директорию для результатов
-    result_dir = f'/home/ikvasilev/PaTHoP/assets/results/{experiment}'
-    result_dir = f'/home/yarik/Gromov/PaTHoP/assets/results/{experiment}'
+    for idx, comb in enumerate(combinations):
+        print(f"Обработка комбинации {idx + 1}: r={[r_values[0], r_values[idx + 1]]}")
 
-    os.makedirs(result_dir, exist_ok=True)
+        # Инициализируем и обучаем процессор
+        processor = TSProcessor(k=k, mu=mu)
+        processor.fit(comb, template_length, max_template_spread)
 
-    # Сохраняем в файл с именем метрики
-    result_file = os.path.join(result_dir, f"{metric_name}.txt")
-    with open(result_file, 'a') as f:
-        f.write('share,metric_value\n')
-        for share, metric_value in results:
-            f.write(f"{share},{metric_value}\n")
-    print(f"Результаты сохранены в {result_file}")
+        # Сохраняем метки кластеров для ряда0 в каждой комбинации
+        labels_0 = {}
+        for template_idx in processor.labels_:
+            # Получаем метки для ряда0 (индекс 0 в комбинации)
+            mask = processor.affiliations_[template_idx] == 0
+            labels_0[template_idx] = processor.labels_[template_idx][mask]
+
+        all_labels[f'comb_{idx}'] = labels_0
+
+    # Сравниваем кластеризации для ряда0 из двух комбинаций
+    ari_scores = []
+    for template_idx in all_labels['comb_0']:
+        if template_idx in all_labels['comb_1']:
+            labels_0 = all_labels['comb_0'][template_idx]
+            labels_1 = all_labels['comb_1'][template_idx]
+
+            # Проверяем, что количество точек совпадает
+            if len(labels_0) == len(labels_1):
+                ari = adjusted_rand_score(labels_0, labels_1)
+                ari_scores.append(ari)
+            else:
+                print(f"Шаблон {template_idx} имеет разное количество точек")
+
+    # Вычисляем средний ARI по всем шаблонам
+    mean_ari = np.mean(ari_scores)
+    print(f"Средний ARI: {mean_ari:.4f}")
+    print(f"Количество сравненных шаблонов: {len(ari_scores)}")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
