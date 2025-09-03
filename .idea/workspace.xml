@@ -7,18 +7,23 @@
     <list default="true" id="9e1e6812-1247-41d9-847f-fac7be77fba0" name="Changes" comment="size experiment готовый рассчитыватель">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/assets" beforeDir="false" afterPath="$PROJECT_DIR$/assets" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/Size_experiment/combined_metrics_analysis.png" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/Size_experiment/metrics_vs_general_size.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/metrics_experiment/all_metrics_grid.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/metrics_experiment/avg_cluster_size.png" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/assets/results/metrics_experiment/avg_cluster_size.txt" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/metrics_experiment/avg_cluster_size.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/metrics_experiment/calinski_harabasz.png" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/assets/results/metrics_experiment/calinski_harabasz.txt" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/metrics_experiment/calinski_harabasz.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/metrics_experiment/davies_bouldin.png" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/assets/results/metrics_experiment/davies_bouldin.txt" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/metrics_experiment/davies_bouldin.txt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/metrics_experiment/metrics.pynb.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/metrics_experiment/metrics.pynb.ipynb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/metrics_experiment/noise_percentage.png" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/assets/results/metrics_experiment/noise_percentage.txt" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/metrics_experiment/noise_percentage.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/metrics_experiment/r2.png" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/assets/results/metrics_experiment/r2.txt" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/metrics_experiment/r2.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/metrics_experiment/wss.png" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/assets/results/metrics_experiment/wss.txt" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/metrics_experiment/wss.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/metrics_experiment/xie_beni.png" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/assets/results/metrics_experiment/xie_beni.txt" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/metrics_experiment/xie_beni.txt" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/mysrc/WishartClusterizationAlgorithm.py" beforeDir="false" afterPath="$PROJECT_DIR$/mysrc/WishartClusterizationAlgorithm.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/mysrc/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/mysrc/main.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/mysrc/bash" beforeDir="false" afterPath="$PROJECT_DIR$/mysrc/bash" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/mysrc/main_bash.sh" beforeDir="false" afterPath="$PROJECT_DIR$/mysrc/main_bash.sh" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -51,7 +56,7 @@
         <entry key="$PROJECT_DIR$" value="master" />
       </map>
     </option>
-    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/assets" />
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
     <option name="ROOT_SYNC" value="DONT_SYNC" />
   </component>
   <component name="GitHubPullRequestSearchHistory">{
@@ -92,6 +97,7 @@
     <setting file="file://$PROJECT_DIR$/assets/results/metrics_experiment/calinski_harabasz.txt" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/assets/results/metrics_experiment/davies_bouldin.txt" root0="FORCE_HIGHLIGHTING" />
     <setting file="file://$PROJECT_DIR$/assets/results/metrics_experiment/noise_percentage.txt" root0="FORCE_HIGHLIGHTING" />
+    <setting file="file://$PROJECT_DIR$/assets/results/metrics_experiment/sd_index.txt" root0="SKIP_INSPECTION" />
   </component>
   <component name="ProjectColorInfo">{
   &quot;associatedIndex&quot;: 6
@@ -101,35 +107,35 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "Python.GetSeries.executor": "Run",
-    "Python.Patterns.executor": "Debug",
-    "Python.Predictions.executor": "Debug",
-    "Python.QuickSelect.executor": "Run",
-    "Python.TimeSeries.executor": "Run",
-    "Python.WishartClusterizationAlgorithm.executor": "Run",
-    "Python.dtw.executor": "Run",
-    "Python.interactiveshell.executor": "Debug",
-    "Python.main.executor": "Run",
-    "Python.theory.executor": "Run",
-    "Python.thery.executor": "Run",
-    "Python.wisharp.executor": "Run",
-    "Python.zero_case_main.executor": "Run",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "SHELLCHECK.PATH": "/home/yarik/.local/share/JetBrains/PyCharmCE2025.1/Shell Script/shellcheck",
-    "git-widget-placeholder": "master",
-    "last_opened_file_path": "/home/yarik/Gromov/PaTHoP",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "settings.editor.selected.configurable": "reference.settings.ide.settings.notifications",
-    "vue.rearranger.settings.migration": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;Python.GetSeries.executor&quot;: &quot;Run&quot;,
+    &quot;Python.Patterns.executor&quot;: &quot;Debug&quot;,
+    &quot;Python.Predictions.executor&quot;: &quot;Debug&quot;,
+    &quot;Python.QuickSelect.executor&quot;: &quot;Run&quot;,
+    &quot;Python.TimeSeries.executor&quot;: &quot;Run&quot;,
+    &quot;Python.WishartClusterizationAlgorithm.executor&quot;: &quot;Run&quot;,
+    &quot;Python.dtw.executor&quot;: &quot;Run&quot;,
+    &quot;Python.interactiveshell.executor&quot;: &quot;Debug&quot;,
+    &quot;Python.main.executor&quot;: &quot;Run&quot;,
+    &quot;Python.theory.executor&quot;: &quot;Run&quot;,
+    &quot;Python.thery.executor&quot;: &quot;Run&quot;,
+    &quot;Python.wisharp.executor&quot;: &quot;Run&quot;,
+    &quot;Python.zero_case_main.executor&quot;: &quot;Run&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;SHELLCHECK.PATH&quot;: &quot;/home/yarik/.local/share/JetBrains/PyCharmCE2025.1/Shell Script/shellcheck&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;metrics__exp&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/home/yarik/Gromov/PaTHoP&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;reference.settings.ide.settings.notifications&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
-}]]></component>
+}</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="$PROJECT_DIR$/mysrc" />
@@ -226,7 +232,8 @@
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-python-sdk-598b0484d0b5-e2d783800521-com.jetbrains.pycharm.community.sharedIndexes.bundled-PC-251.26927.74" />
+        <option value="bundled-js-predefined-d6986cc7102b-6a121458b545-JavaScript-PY-251.25410.159" />
+        <option value="bundled-python-sdk-e0ed3721d81e-36ea0e71a18c-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-251.25410.159" />
       </set>
     </attachedChunks>
   </component>
@@ -494,6 +501,9 @@
       <workItem from="1752155669897" duration="84000" />
       <workItem from="1752156201954" duration="2097000" />
       <workItem from="1752158381841" duration="392000" />
+      <workItem from="1756859281032" duration="99000" />
+      <workItem from="1756859418918" duration="1976000" />
+      <workItem from="1756867760991" duration="135000" />
     </task>
     <task id="LOCAL-00051" summary="Нулевой случай">
       <option name="closed" value="true" />
@@ -952,7 +962,19 @@
         </entry>
         <entry key="MAIN">
           <value>
-            <State />
+            <State>
+              <option name="FILTERS">
+                <map>
+                  <entry key="branch">
+                    <value>
+                      <list>
+                        <option value="metrics_exp" />
+                      </list>
+                    </value>
+                  </entry>
+                </map>
+              </option>
+            </State>
           </value>
         </entry>
       </map>

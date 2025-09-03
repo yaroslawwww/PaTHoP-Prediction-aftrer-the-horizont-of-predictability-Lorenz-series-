@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=prediction
 #SBATCH -c 1
-#SBATCH --time=5:00:00
+#SBATCH --time=50:00:00
 #SBATCH --output=/home/ikvasilev/PaTHoP/assets/logs/prediction_multiple_ts_%j.log
 source ~/.bashrc
 conda activate modern_env

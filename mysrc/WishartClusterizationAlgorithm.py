@@ -1,126 +1,141 @@
-# coding: utf-8
 import numpy as np
+from sklearn.neighbors import KDTree
 from collections import defaultdict
-from math import gamma
-from sklearn.neighbors import NearestNeighbors, BallTree
+from math import gamma, pi
+
+
+def volume(radius, dim):
+    return pi ** (dim / 2) * radius ** dim / gamma(dim / 2 + 1)
 
 
 class Wishart:
-    def __init__(self, k, mu):
+    def __init__(self, k: int, mu: float):
         self.k, self.mu = k, mu
         self.labels_ = None
-        self.clusters_centers_ = None
-        self.center = None
 
-    def significant(self, cluster_points, significances):
-        if not cluster_points or len(cluster_points) == 0:
-            return False
-        sigs = [significances[i] for i in cluster_points]
-        return max(sigs) - min(sigs) >= self.mu
+    def significant_batch(self, clusters_points, p_values):
+        """Векторизованная проверка значимости для нескольких кластеров"""
+        significant_mask = np.zeros(len(clusters_points), dtype=bool)
+        for i, (cluster_id, points) in enumerate(clusters_points.items()):
+            if len(points) < 2:
+                continue
+            cluster_p = p_values[points]
+            significant_mask[i] = (np.max(cluster_p) - np.min(cluster_p)) >= self.mu
+        return significant_mask
 
-    def fit(self, X):
-        X = np.asarray(X)
-        n = X.shape[0]
-        dim = X.shape[1] if X.ndim > 1 else 1
+    def fit(self, x):
+        n = len(x)
+        x = np.array(x)
+        dim = x.shape[1] if x.ndim > 1 else 1
 
-        # Вычисление k-distance
-        knn = NearestNeighbors(n_neighbors=self.k + 1)
-        knn.fit(X)
-        k_distances = knn.kneighbors(X, return_distance=True)[0][:, self.k]
+        # 1. Используем KDTree для быстрого вычисления расстояний
+        tree = KDTree(x)
+        dists, _ = tree.query(x, k=self.k + 1)
+        distances_to_k_nearest = dists[:, self.k]
 
-        # Вычисление значимостей (ИСПРАВЛЕННАЯ СТРОКА)
-        volumes = (np.pi ** (dim / 2) * k_distances ** dim) / gamma(dim / 2 + 1)
-        significances = self.k / (np.maximum(volumes, 1e-9) * n)  # Добавлена закрывающая скобка
+        # 2. Векторизованное вычисление p-values
+        volumes = np.array([max(volume(r, dim), 1e-10) for r in distances_to_k_nearest])
+        p_values = self.k / (volumes * n)
 
-        # Инициализация структур данных
+        # 3. Оптимизированные структуры данных
         labels = np.zeros(n, dtype=int)
-        clusters = defaultdict(list)
-        completed = defaultdict(bool)  # Автоматически False для новых ключей
-        completed[0] = False  # Шум никогда не завершается
-        next_label = 1
-        processed = set()
+        completed = np.zeros(n + 1, dtype=bool)  # Массив вместо словаря
+        completed[0] = True  # Шум всегда завершен
 
-        # BallTree для эффективного поиска соседей
-        tree = BallTree(X)
+        # Массивы для хранения информации о кластерах
+        cluster_points = [np.array([], dtype=int) for _ in range(n + 1)]
+        cluster_active = np.zeros(n + 1, dtype=bool)
 
-        # Стабильная сортировка: при одинаковых расстояниях - по индексу
-        order = np.lexsort((np.arange(len(k_distances)), k_distances))
+        next_cluster_id = 1
 
-        for i in order:
-            processed.add(i)
-            xi = X[i:i + 1]
+        # Сортируем точки по расстоянию до k-го соседа
+        sorted_indices = np.argsort(distances_to_k_nearest)
 
-            # Находим всех соседей в радиусе k-distance
-            neighbors = tree.query_radius(xi, r=k_distances[i])[0]
-            neighbors = [j for j in neighbors if j != i and j in processed]  # Только обработанные
+        # Массивы для хранения обработанных точек
+        processed_points = np.array([], dtype=int)
+        processed_coords = np.empty((0, dim)) if dim > 1 else np.array([], dtype=float)
 
-            # Группируем соседей по кластерам (исключая шум)
-            neighbor_labels = set()
-            cluster_points_map = defaultdict(list)
-            for j in neighbors:
-                lbl = labels[j]
-                if lbl != 0:  # Игнорируем шум при группировке
-                    neighbor_labels.add(lbl)
-                    cluster_points_map[lbl].append(j)
+        for i in sorted_indices:
+            current_point = x[i]
 
-            # Проверка завершенных кластеров (только ненулевые)
-            non_zero_labels = [lbl for lbl in neighbor_labels if lbl != 0]
-            if non_zero_labels and all(completed[lbl] for lbl in non_zero_labels):
+            # Поиск соседей среди обработанных точек
+            if len(processed_points) > 0:
+                processed_tree = KDTree(processed_coords)
+                neighbor_indices = processed_tree.query_radius([current_point],
+                                                               r=distances_to_k_nearest[i])[0]
+                neighbors = processed_points[neighbor_indices]
+            else:
+                neighbors = np.array([], dtype=int)
+
+            # Добавляем текущую точку в обработанные
+            processed_points = np.append(processed_points, i)
+            if dim > 1:
+                processed_coords = np.vstack([processed_coords, current_point])
+            else:
+                processed_coords = np.append(processed_coords, current_point)
+
+            if len(neighbors) == 0:
+                # Создаем новый кластер
+                labels[i] = next_cluster_id
+                cluster_points[next_cluster_id] = np.array([i])
+                cluster_active[next_cluster_id] = True
+                next_cluster_id += 1
+                continue
+
+            # Находим уникальные активные кластеры среди соседей
+            neighbor_labels = labels[neighbors]
+            unique_labels = np.unique(neighbor_labels)
+            active_clusters = [label for label in unique_labels
+                               if label != 0 and not completed[label] and cluster_active[label]]
+
+            if len(active_clusters) == 0:
                 labels[i] = 0
-                clusters[0].append(i)
                 continue
 
-            # Активные кластеры (не завершенные и не шум)
-            active_labels = [lbl for lbl in neighbor_labels if not completed[lbl]]
-
-            # Создаем новый кластер если нет активных
-            if not active_labels:
-                new_label = next_label
-                labels[i] = new_label
-                clusters[new_label] = [i]
-                completed[new_label] = False
-                next_label += 1
+            if len(active_clusters) == 1:
+                labels[i] = active_clusters[0]
+                cluster_points[active_clusters[0]] = np.append(cluster_points[active_clusters[0]], i)
                 continue
 
-            # Проверка значимости кластеров
-            significant_labels = []
-            for lbl in active_labels:
-                if self.significant(clusters[lbl], significances):
-                    significant_labels.append(lbl)
+            # Проверка значимости для нескольких кластеров
+            clusters_to_check = {}
+            for cluster_id in active_clusters:
+                # Находим точки этого кластера среди соседей
+                cluster_mask = (neighbor_labels == cluster_id)
+                clusters_to_check[cluster_id] = neighbors[cluster_mask]
 
-            # Обработка множества значимых кластеров
-            if len(significant_labels) > 1:
+            # Векторизованная проверка значимости
+            significant_flags = self.significant_batch(clusters_to_check, p_values)
+            significant_clusters = [cluster_id for cluster_id, is_sig in
+                                    zip(active_clusters, significant_flags) if is_sig]
+
+            if len(significant_clusters) > 1:
                 labels[i] = 0
-                clusters[0].append(i)
-                # Завершаем только значимые кластеры
-                for lbl in significant_labels:
-                    completed[lbl] = True
-                continue
+                for cluster_id in significant_clusters:
+                    completed[cluster_id] = True
+                    cluster_active[cluster_id] = False
+            else:
+                target_cluster = significant_clusters[0] if significant_clusters else active_clusters[0]
+                labels[i] = target_cluster
+                cluster_points[target_cluster] = np.append(cluster_points[target_cluster], i)
 
-            # Выбор целевого кластера (предпочтение значимым)
-            target = min(significant_labels) if significant_labels else min(active_labels)
+                # Объединение кластеров
+                for cluster_id in active_clusters:
+                    if cluster_id != target_cluster:
+                        # Обновляем метки точек
+                        points_to_move = cluster_points[cluster_id]
+                        labels[points_to_move] = target_cluster
 
-            # Присоединение точки к кластеру
-            labels[i] = target
-            clusters[target].append(i)
+                        # Объединяем точки кластеров
+                        cluster_points[target_cluster] = np.concatenate([
+                            cluster_points[target_cluster],
+                            points_to_move
+                        ])
 
-            # Объединение кластеров
-            for lbl in active_labels:
-                if lbl != target:
-                    # Перемещаем точки
-                    for idx in clusters[lbl]:
-                        labels[idx] = target
-                        clusters[target].append(idx)
-                    # Очищаем старый кластер
-                    clusters[lbl] = []
-                    completed[lbl] = True  # Помечаем как завершенный
+                        # Деактивируем старый кластер
+                        cluster_active[cluster_id] = False
+                        completed[cluster_id] = True
+                        cluster_points[cluster_id] = np.array([], dtype=int)
 
-        # Финализация результатов
         self.labels_ = labels
-        self.center = X.mean(axis=0)
-        self.clusters_centers_ = {}
-        for lbl, points in clusters.items():
-            if lbl != 0 and points:  # Игнорируем шум и пустые кластеры
-                self.clusters_centers_[lbl] = X[points].mean(axis=0)
-
         return self
