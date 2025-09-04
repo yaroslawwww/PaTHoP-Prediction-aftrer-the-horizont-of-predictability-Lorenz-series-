@@ -234,7 +234,7 @@ def main():
     experiment = sys.argv[1]
     metric_name = sys.argv[2]  # Получаем имя метрики из аргументов
     deviation = float(sys.argv[3])
-    proportions = np.arange(1-(1-0.001)/30, 1, (1-0.001)/30)
+    proportions = np.arange((1-0.001)/30, 1, (1-0.001)/30)
     proportions = np.concatenate(([0], proportions, [1]))
 
     results = []
