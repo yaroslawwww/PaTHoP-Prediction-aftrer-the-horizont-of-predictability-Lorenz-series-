@@ -150,7 +150,7 @@ class TSProcessor:
         wishart = Wishart(k=self.k, mu=self.mu)
         self.motifs = dict()
         self.templates_.create_train_set(time_series_list)
-        file_path = f"/home/ikvasilev/PaTHoP/assets/labels/{sys.argv[3]}_share_{p}.npz"
+        file_path = f"/home/ikvasilev/PaTHoP/assets/labels/{sys.argv[3]}_share_{p}_modified.npz"
 
         all_metric_values = []  # Список значений метрики для каждого шаблона
         if os.path.exists(file_path):
