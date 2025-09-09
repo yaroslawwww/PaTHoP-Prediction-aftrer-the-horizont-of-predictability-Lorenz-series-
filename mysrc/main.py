@@ -145,13 +145,15 @@ class TSProcessor:
         self.k, self.mu = k, mu
         self.motifs = None
 
-    def fit(self, time_series_list, template_length, max_template_spread):
+    def fit(self, time_series_list, template_length, max_template_spread,idx):
         print("Фиттинг\n")
         self.templates_ = Templates(template_length, max_template_spread)
         wishart = Wishart(k=self.k, mu=self.mu)
         self.motifs = dict()
         self.templates_.create_train_set(time_series_list)
-        file_path = f"/home/yarik/Gromov/PaTHoP/assets/labels/clusters_diff.npz"
+        file_path = f"/home/yarik/Gromov/PaTHoP/assets/labels/clusters_diff_{idx}.npz"
+        # file_path = f"/home/ikvasilev/PaTHoP/assets/labels/clusters_diff_{idx}.npz"
+
         self.labels_ = {}  # Для хранения меток кластеров по шаблонам
         self.affiliations_ = {}  # Для хранения принадлежности точек к исходным рядам
         if os.path.exists(file_path):
@@ -167,8 +169,8 @@ class TSProcessor:
                     self.motifs[template] = np.vstack([self.motifs[template], np.array(motifs)])
                 else:
                     self.motifs[template] = np.array(motifs) if motifs else np.array([])
-            self.labels_[template] = wishart.labels_
-            self.affiliations_[template] = self.templates_.affiliation_matrix[template][inf_mask]
+                self.labels_[template] = wishart.labels_
+                self.affiliations_[template] = self.templates_.affiliation_matrix[template][inf_mask]
 
         else:
             save_labels = []
@@ -184,8 +186,8 @@ class TSProcessor:
                     self.motifs[template] = np.vstack([self.motifs[template], np.array(motifs)])
                 else:
                     self.motifs[template] = np.array(motifs) if motifs else np.array([])
-            self.labels_[template] = wishart.labels_
-            self.affiliations_[template] = self.templates_.affiliation_matrix[template][inf_mask]
+                self.labels_[template] = wishart.labels_
+                self.affiliations_[template] = self.templates_.affiliation_matrix[template][inf_mask]
 
 
             if save_labels:
@@ -196,19 +198,42 @@ class TSProcessor:
                 self.motifs[template] = np.array(self.motifs[template])
 
 
+def process_r_value(args):
+    """
+    Обрабатывает одно сравнение для конкретного значения r_i
+    """
+    r_i, base_ts, template_length, max_template_spread, k, mu, idx = args
 
+    # Создаем временной ряд для текущего значения r
+    compare_ts = TimeSeries(series_type="Lorentz", size=5000, r=r_i, dt=0.001)
+
+    # Создаем комбинацию (базовый ряд, ряд для сравнения)
+    comb = [base_ts, compare_ts]
+
+    # Инициализируем и обучаем процессор
+    processor = TSProcessor(k=k, mu=mu)
+    processor.fit(comb, template_length, max_template_spread, idx)
+
+    # Извлекаем метки для базового ряда
+    labels_base = {}
+    for template_idx in processor.labels_:
+        mask = (processor.affiliations_[template_idx] == 0).all(axis=1)
+        labels_base[template_idx] = processor.labels_[template_idx][mask]
+
+    return r_i, labels_base
 
 def main():
     # Параметры генерации временных рядов
-    size = 5000
+    base_size = 5000  # Размер базового ряда
     dt = 0.001
-    r_values = [28, 28.01, 28.001]
+    base_r = 28  # Базовое значение r
 
-    # Генерация трех временных рядов
-    time_series_list = []
-    for r in r_values:
-        ts = TimeSeries(series_type="Lorentz", size=size, r=r, dt=dt)
-        time_series_list.append(ts)
+    # Генерируем 48 значений r от 28.0001 до 32
+    r_values = np.linspace(28.0001, 32, 48)
+
+    # Создаем базовый временной ряд (эталон)
+    print("Создание базового временного ряда...")
+    base_ts = TimeSeries(series_type="Lorentz", size=base_size, r=base_r, dt=dt)
 
     # Параметры кластеризации
     template_length = 4
@@ -216,50 +241,62 @@ def main():
     k = 16
     mu = 0.45
 
-    # Создаем два объединения: (ряд0, ряд1) и (ряд0, ряд2)
-    combinations = [
-        [time_series_list[0], time_series_list[1]],
-        [time_series_list[0], time_series_list[2]]
-    ]
+    # Выполняем эталонную кластеризацию для базового ряда
+    print("Выполнение эталонной кластеризации для базового ряда...")
+    base_processor = TSProcessor(k=k, mu=mu)
+    base_processor.fit([base_ts], template_length, max_template_spread, -1)
 
-    # Словари для хранения результатов кластеризации
-    all_labels = {}
+    # Извлекаем эталонные метки для базового ряда
+    base_labels = {}
+    for template_idx in base_processor.labels_:
+        mask = (base_processor.affiliations_[template_idx] == 0).all(axis=1)
+        base_labels[template_idx] = base_processor.labels_[template_idx][mask]
 
-    for idx, comb in enumerate(combinations):
-        print(f"Обработка комбинации {idx + 1}: r={[r_values[0], r_values[idx + 1]]}")
+    # Подготавливаем аргументы для параллельной обработки
+    tasks = []
+    for idx, r_i in enumerate(r_values):
+        tasks.append((r_i, base_ts, template_length, max_template_spread, k, mu, idx))
 
-        # Инициализируем и обучаем процессор
-        processor = TSProcessor(k=k, mu=mu)
-        processor.fit(comb, template_length, max_template_spread)
+    # Выполняем вычисления параллельно
+    results = {}
 
-        # Сохраняем метки кластеров для ряда0 в каждой комбинации
-        labels_0 = {}
-        for template_idx in processor.labels_:
-            # Получаем метки для ряда0 (индекс 0 в комбинации)
-            mask = processor.affiliations_[template_idx] == 0
-            labels_0[template_idx] = processor.labels_[template_idx][mask]
+    with ProcessPoolExecutor(max_workers=4) as executor:
+        # Создаем задачи для выполнения
+        futures = {executor.submit(process_r_value, task): task[0] for task in tasks}
 
-        all_labels[f'comb_{idx}'] = labels_0
+        # Обрабатываем результаты по мере их готовности
+        for future in tqdm(as_completed(futures), total=len(r_values), desc="Обработка значений r"):
+            r_i, labels = future.result()
+            results[r_i] = labels
 
-    # Сравниваем кластеризации для ряда0 из двух комбинаций
-    ari_scores = []
-    for template_idx in all_labels['comb_0']:
-        if template_idx in all_labels['comb_1']:
-            labels_0 = all_labels['comb_0'][template_idx]
-            labels_1 = all_labels['comb_1'][template_idx]
+    # Вычисляем ARI для каждого значения r
+    ari_results = []
 
-            # Проверяем, что количество точек совпадает
-            if len(labels_0) == len(labels_1):
-                ari = adjusted_rand_score(labels_0, labels_1)
+    for r_i, labels in results.items():
+        ari_scores = []
+        for template_idx in base_labels:
+            if template_idx in labels and len(base_labels[template_idx]) == len(labels[template_idx]):
+                ari = adjusted_rand_score(base_labels[template_idx], labels[template_idx])
                 ari_scores.append(ari)
-            else:
-                print(f"Шаблон {template_idx} имеет разное количество точек")
 
-    # Вычисляем средний ARI по всем шаблонам
-    mean_ari = np.mean(ari_scores)
-    print(f"Средний ARI: {mean_ari:.4f}")
-    print(f"Количество сравненных шаблонов: {len(ari_scores)}")
+        if ari_scores:
+            mean_ari = np.mean(ari_scores)
+            ari_results.append((r_i, mean_ari))
+            print(f"r={r_i:.6f}, ARI={mean_ari:.4f}")
+        else:
+            print(f"Для r={r_i:.6f} не удалось вычислить ARI")
+
+    # Сохраняем результаты в файл
+    output_file = "/home/yarik/Gromov/assets/results/clusters_diff/ari_results.txt"
+    os.makedirs(os.path.dirname(output_file), exist_ok=True)
+
+    with open(output_file, 'w') as f:
+        f.write("r_value\tARI\n")
+        for r_i, ari in ari_results:
+            f.write(f"{r_i:.6f}\t{ari:.6f}\n")
+
+    print(f"Результаты сохранены в {output_file}")
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
