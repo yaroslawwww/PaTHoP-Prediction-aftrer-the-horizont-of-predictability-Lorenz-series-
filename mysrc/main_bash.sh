@@ -1,87 +1,22 @@
 #!/bin/bash
 
-# Параметры
-start=0
-end=30000
-steps=24
+experiment_name="deviations"
+size=5000
+sbatch -A proj_1716 ./bash 0 10 0 "$experiment_name" 5000
+# Начальное и конечное значения отклонения
+start=-10
+end=-0.0001
+num_values=24
 
-experiment_name="Size_experiment"
+# Вычисление шага между значениями
+step=$(awk "BEGIN {printf \"%.10f\", ($end - $start) / ($num_values - 1)}")
 
+# Цикл по всем значениям отклонения
+for i in $(seq 0 $((num_values-1))); do
+    # Вычисление текущего значения отклонения
+    deviation=$(awk "BEGIN {printf \"%.5f\", $start + $i * $step}")
 
-
-# Вычисляем шаг
-step=$(( (end - start) / (steps - 1) ))
-
-for (( i=0; i<steps; i++ )); do
-    size=$(( start + i * step ))
-    echo "Submitting job with size=$size"
-    sbatch -A proj_1716 ./bash 0.1 10 $size $experiment_name 5000
+    # Запуск задачи через sbatch
+    sbatch -A proj_1716 ./bash "$deviation" 10 "$size" "$experiment_name" 5000
 done
 
-# Параметры
-start=0
-end=30000
-steps=24
-
-
-# Вычисляем шаг
-step=$(( (end - start) / (steps - 1) ))
-for (( i=0; i<steps; i++ )); do
-    size=$(( start + i * step ))
-    echo "Submitting job with size=$size"
-    sbatch -A proj_1716 ./bash 0.01 10 $size $experiment_name 5000
-done
-# Параметры
-start=0
-end=30000
-steps=24
-
-
-# Вычисляем шаг
-step=$(( (end - start) / (steps - 1) ))
-for (( i=0; i<steps; i++ )); do
-    size=$(( start + i * step ))
-    echo "Submitting job with size=$size"
-    sbatch -A proj_1716 ./bash 0.0001 10 $size $experiment_name 5000
-done
-
-# Параметры
-start=0
-end=30000
-steps=24
-
-
-# Вычисляем шаг
-step=$(( (end - start) / (steps - 1) ))
-for (( i=0; i<steps; i++ )); do
-    size=$(( start + i * step ))
-    echo "Submitting job with size=$size"
-    sbatch -A proj_1716 ./bash 2 10 $size $experiment_name 5000
-done
-# Параметры
-start=0
-end=30000
-steps=24
-
-
-# Вычисляем шаг
-step=$(( (end - start) / (steps - 1) ))
-for (( i=0; i<steps; i++ )); do
-    size=$(( start + i * step ))
-    echo "Submitting job with size=$size"
-    sbatch -A proj_1716 ./bash 10 10 $size $experiment_name 5000
-done
-
-# Параметры
-start=5000
-end=30000
-steps=24
-
-
-# Вычисляем шаг
-step=$(( (end - start) / (steps - 1) ))
-for (( i=0; i<steps; i++ )); do
-    size=$(( start + i * step ))
-    echo "Submitting job with size=$size"
-    sbatch -A proj_1716 ./bash 0 10 0 $experiment_name $size
-done

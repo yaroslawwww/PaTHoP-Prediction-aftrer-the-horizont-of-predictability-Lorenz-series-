@@ -5,13 +5,13 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="9e1e6812-1247-41d9-847f-fac7be77fba0" name="Changes" comment="assets">
+      <change afterPath="$PROJECT_DIR$/assets/results/deviations/deviations.ipynb" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/assets" beforeDir="false" afterPath="$PROJECT_DIR$/assets" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/Size_experiment/exp.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/Size_experiment/exp.ipynb" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/Size_experiment/sorted_metrics_vs_general_size.png" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/Size_experiment/sorted_metrics_vs_general_size.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/subbackups/Size_experiment/exp.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/assets/subbackups/Size_experiment/exp.ipynb" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/subbackups/Size_experiment/sorted_metrics_vs_general_size.png" beforeDir="false" afterPath="$PROJECT_DIR$/assets/subbackups/Size_experiment/sorted_metrics_vs_general_size.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/mysrc/WishartClusterizationAlgorithm.py" beforeDir="false" afterPath="$PROJECT_DIR$/mysrc/WishartClusterizationAlgorithm.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/clusters_diff/some_name.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/clusters_diff/some_name.ipynb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/stretched_motifs_experiment/metrics_vs_stretch.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/stretched_motifs_experiment/str_m.ipynb" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/stretched_motifs_experiment/str_m.txt" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/mysrc/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/mysrc/main.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/mysrc/main_bash.sh" beforeDir="false" afterPath="$PROJECT_DIR$/mysrc/main_bash.sh" afterDir="false" />
     </list>
@@ -23,8 +23,8 @@
   <component name="FileTemplateManagerImpl">
     <option name="RECENT_TEMPLATES">
       <list>
-        <option value="Jupyter Notebook" />
         <option value="Python Script" />
+        <option value="Jupyter Notebook" />
       </list>
     </option>
   </component>
@@ -42,7 +42,7 @@
   <component name="Git.Settings">
     <option name="RECENT_BRANCH_BY_REPOSITORY">
       <map>
-        <entry key="$PROJECT_DIR$" value="main" />
+        <entry key="$PROJECT_DIR$" value="master" />
       </map>
     </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/assets" />
@@ -89,36 +89,36 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;Python.GetSeries.executor&quot;: &quot;Run&quot;,
-    &quot;Python.Patterns.executor&quot;: &quot;Debug&quot;,
-    &quot;Python.Predictions.executor&quot;: &quot;Debug&quot;,
-    &quot;Python.QuickSelect.executor&quot;: &quot;Run&quot;,
-    &quot;Python.TimeSeries.executor&quot;: &quot;Run&quot;,
-    &quot;Python.WishartClusterizationAlgorithm.executor&quot;: &quot;Run&quot;,
-    &quot;Python.dtw.executor&quot;: &quot;Run&quot;,
-    &quot;Python.interactiveshell.executor&quot;: &quot;Debug&quot;,
-    &quot;Python.main.executor&quot;: &quot;Run&quot;,
-    &quot;Python.theory.executor&quot;: &quot;Run&quot;,
-    &quot;Python.thery.executor&quot;: &quot;Run&quot;,
-    &quot;Python.wisharp.executor&quot;: &quot;Run&quot;,
-    &quot;Python.zero_case_main.executor&quot;: &quot;Run&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;SHELLCHECK.PATH&quot;: &quot;/home/yarik/.local/share/JetBrains/PyCharmCE2025.1/Shell Script/shellcheck&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;master&quot;,
-    &quot;last_opened_file_path&quot;: &quot;/home/yarik/Gromov/PaTHoP&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;reference.settings.ide.settings.notifications&quot;,
-    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Python.GetSeries.executor": "Run",
+    "Python.Patterns.executor": "Debug",
+    "Python.Predictions.executor": "Debug",
+    "Python.QuickSelect.executor": "Run",
+    "Python.TimeSeries.executor": "Run",
+    "Python.WishartClusterizationAlgorithm.executor": "Run",
+    "Python.dtw.executor": "Run",
+    "Python.interactiveshell.executor": "Debug",
+    "Python.main.executor": "Run",
+    "Python.theory.executor": "Run",
+    "Python.thery.executor": "Run",
+    "Python.wisharp.executor": "Run",
+    "Python.zero_case_main.executor": "Run",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "SHELLCHECK.PATH": "/home/yarik/.local/share/JetBrains/PyCharmCE2025.1/Shell Script/shellcheck",
+    "git-widget-placeholder": "master",
+    "last_opened_file_path": "/home/yarik/Gromov/PaTHoP",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "settings.editor.selected.configurable": "reference.settings.ide.settings.notifications",
+    "vue.rearranger.settings.migration": "true"
   }
-}</component>
+}]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="$PROJECT_DIR$/mysrc" />
@@ -486,6 +486,7 @@
       <workItem from="1757389938566" duration="17000" />
       <workItem from="1757389967294" duration="2350000" />
       <workItem from="1757416220886" duration="4771000" />
+      <workItem from="1757458778312" duration="1177000" />
     </task>
     <task id="LOCAL-00050" summary="Исправил прогу">
       <option name="closed" value="true" />
@@ -898,6 +899,11 @@
             <list>
               <RecentGroup>
                 <option name="FILTER_VALUES">
+                  <option value="clusters_diff" />
+                </option>
+              </RecentGroup>
+              <RecentGroup>
+                <option name="FILTER_VALUES">
                   <option value="master" />
                 </option>
               </RecentGroup>
@@ -934,7 +940,19 @@
         </entry>
         <entry key="MAIN">
           <value>
-            <State />
+            <State>
+              <option name="FILTERS">
+                <map>
+                  <entry key="branch">
+                    <value>
+                      <list>
+                        <option value="clusters_diff" />
+                      </list>
+                    </value>
+                  </entry>
+                </map>
+              </option>
+            </State>
           </value>
         </entry>
       </map>

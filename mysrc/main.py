@@ -168,7 +168,7 @@ class TSProcessor:
         self.templates_.create_train_set(time_series_list)
         wishart = Wishart(k=self.k, mu=self.mu)
         self.motifs = dict()
-        file_path = f"../assets/labels/{sys.argv[4]}_{sys.argv[1]}_100_{sys.argv[3]}_{sys.argv[5]}.npz"
+        file_path = f"../assets/labels/{sys.argv[1]}_{sys.argv[2]}_{sys.argv[3]}_{sys.argv[4]}_{sys.argv[5]}.npz"
         if os.path.exists(file_path):
             save_labels = np.load(file_path)
             z_vectors = self.templates_.train_set
@@ -293,7 +293,7 @@ def main():
         how_many_gaps=how_many_gaps,
         test_size_constant=prediction_size
     )
-    with open(f"/home/ikvasilev/PaTHoP/assets/results/{experiment}/size_experiment_final_10.txt", "a") as f:
+    with open(f"/home/ikvasilev/PaTHoP/assets/results/{experiment}/deviation_results.txt", "a") as f:
         f.write(f"{deviation},{int(float(sys.argv[3]))},{prediction_size},{rmses},{np_points},{mape},{general_size}\n")
 
 
