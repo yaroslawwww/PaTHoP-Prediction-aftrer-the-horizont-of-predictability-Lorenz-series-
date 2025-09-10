@@ -152,7 +152,7 @@ class TSProcessor:
         self.motifs = dict()
         self.templates_.create_train_set(time_series_list)
         file_path = f"/home/yarik/Gromov/PaTHoP/assets/labels/clusters_diff_{idx}.npz"
-        # file_path = f"/home/ikvasilev/PaTHoP/assets/labels/clusters_diff_{idx}.npz"
+        file_path = f"/home/ikvasilev/PaTHoP/assets/labels/clusters_diff_{idx}_modified.npz"
 
         self.labels_ = {}  # Для хранения меток кластеров по шаблонам
         self.affiliations_ = {}  # Для хранения принадлежности точек к исходным рядам
@@ -260,7 +260,7 @@ def main():
     # Выполняем вычисления параллельно
     results = {}
 
-    with ProcessPoolExecutor(max_workers=4) as executor:
+    with ProcessPoolExecutor() as executor:
         # Создаем задачи для выполнения
         futures = {executor.submit(process_r_value, task): task[0] for task in tasks}
 
@@ -287,7 +287,7 @@ def main():
             print(f"Для r={r_i:.6f} не удалось вычислить ARI")
 
     # Сохраняем результаты в файл
-    output_file = "/home/yarik/Gromov/assets/results/clusters_diff/ari_results.txt"
+    output_file = "/home/ikvasilev/PaTHoP/assets/results/clusters_diff/ari_results.txt"
     os.makedirs(os.path.dirname(output_file), exist_ok=True)
 
     with open(output_file, 'w') as f:

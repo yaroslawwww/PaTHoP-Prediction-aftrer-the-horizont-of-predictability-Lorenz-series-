@@ -7,7 +7,12 @@
     <list default="true" id="9e1e6812-1247-41d9-847f-fac7be77fba0" name="Changes" comment="size experiment готовый рассчитыватель">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/assets" beforeDir="false" afterPath="$PROJECT_DIR$/assets" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/clusters_diff/ari_results.txt" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/clusters_diff/ari_results.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/clusters_diff/ari_results_r28_comparison.txt" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/clusters_diff/ari_results_r28_comparison.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/clusters_diff/some_name.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/clusters_diff/some_name.ipynb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/deviations/deviations.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/deviations/deviations.ipynb" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/mysrc/WishartClusterizationAlgorithm.py" beforeDir="false" afterPath="$PROJECT_DIR$/mysrc/WishartClusterizationAlgorithm.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/mysrc/bash" beforeDir="false" afterPath="$PROJECT_DIR$/mysrc/bash" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/mysrc/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/mysrc/main.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -37,7 +42,7 @@
   <component name="Git.Settings">
     <option name="RECENT_BRANCH_BY_REPOSITORY">
       <map>
-        <entry key="$PROJECT_DIR$" value="master" />
+        <entry key="$PROJECT_DIR$" value="deviations" />
       </map>
     </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/assets" />
@@ -217,7 +222,8 @@
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-python-sdk-8753aad8314d-d902c0275401-com.jetbrains.pycharm.community.sharedIndexes.bundled-PC-252.25557.178" />
+        <option value="bundled-js-predefined-d6986cc7102b-6a121458b545-JavaScript-PY-251.25410.159" />
+        <option value="bundled-python-sdk-e0ed3721d81e-36ea0e71a18c-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-251.25410.159" />
       </set>
     </attachedChunks>
   </component>
@@ -490,6 +496,7 @@
       <workItem from="1756867760991" duration="135000" />
       <workItem from="1757027896633" duration="1326000" />
       <workItem from="1757275331039" duration="1270000" />
+      <workItem from="1757514742236" duration="436000" />
     </task>
     <task id="LOCAL-00051" summary="Нулевой случай">
       <option name="closed" value="true" />
