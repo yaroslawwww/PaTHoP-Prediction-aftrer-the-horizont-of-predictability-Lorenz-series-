@@ -162,13 +162,12 @@ class TSProcessor:
         self.k, self.mu = k, mu
         self.motifs = None
 
-    def fit(self, time_series_list, template_length, max_template_spread):
+    def fit(self, time_series_list, template_length, max_template_spread,file_path):
         print("fitting")
         self.templates_ = Templates(template_length, max_template_spread)
         self.templates_.create_train_set(time_series_list)
         wishart = Wishart(k=self.k, mu=self.mu)
         self.motifs = dict()
-        file_path = f"../assets/labels/{sys.argv[4]}_{sys.argv[1]}_{sys.argv[3]}_{sys.argv[2]}.npz"
         if os.path.exists(file_path):
             save_labels = np.load(file_path)
             z_vectors = self.templates_.train_set
@@ -200,102 +199,151 @@ class TSProcessor:
         for template in self.motifs.keys():
             self.motifs[template] = np.array(self.motifs[template])
 
-    def predict(self, time_series, window_index, test_size, eps):
-        self.time_series_ = time_series
-        self.time_series_.split_train_val_test(window_index, test_size)
-        steps = len(self.time_series_.test)
-        values = np.array(list(self.time_series_.train) + [np.nan] * steps)
-        forecast_trajectories = np.full((steps, 1), np.nan)
-        observation_indexes = self.templates_.observation_indexes
-        for step in range(steps):
-            test_vectors = values[:len(self.time_series_.train) + step][observation_indexes]
-            all_motifs = []
-            for template in self.motifs.keys():
-                train_truncated = self.motifs[template][:, :-1]
 
-                distance_matrix = calc_distance_matrix([test_vectors[template]], train_truncated)
-                distance_mask = distance_matrix < eps
-
-                matched_motifs = self.motifs[template][distance_mask.ravel()]
-
-                if matched_motifs.size > 0:
-                    all_motifs.append(matched_motifs)
-
-            motifs_pool = np.vstack(all_motifs) if all_motifs else np.empty((0, 4))
-
-            forecast_point = self.freeze_point(motifs_pool)
-            forecast_trajectories[step, 0] = forecast_point
-            values[len(self.time_series_.train) + step] = forecast_point
-
-        return values
-
-    def freeze_point(self, motifs_pool):
-        if motifs_pool.size == 0:
-            return np.nan
-        points_pool = motifs_pool[:, -1].reshape(-1, 1)
-        dbs = DBSCAN(0.01, min_samples=4)
-        dbs.fit(points_pool)
-        cluster_labels, cluster_sizes = np.unique(dbs.labels_[dbs.labels_ > -1], return_counts=True)
-        if cluster_labels.size > 0 and np.count_nonzero((cluster_sizes / cluster_sizes.max()).round(2) > 0.3) == 1:
-            mask = (dbs.labels_ == cluster_labels[cluster_sizes.argmax()])
-            return points_pool[mask].mean()
-        return np.nan
+import numpy as np
+from scipy.spatial.distance import cdist
+from tqdm import tqdm
+import multiprocessing as mp
+from functools import partial
 
 
-def calc_distance_matrix(test_vectors, train_vectors):
-    return np.squeeze(cdist(test_vectors, train_vectors, 'euclidean'), axis=0)
+def process_combination(args):
+    """Функция для обработки одной комбинации данных в отдельном процессе"""
+    name, config, template_length, max_template_spread = args
+
+    # Генерация данных внутри процесса (важно для избежания проблем с памятью)
+    base_size = 10000
+    base_series = TimeSeries(series_type="Lorentz", size=base_size, r=28)
+
+    # Создаем нужный временной ряд в зависимости от имени
+    if "27.99" in name:
+        added_series = TimeSeries(series_type="Lorentz", size=20000, r=27.99)
+    elif "28.01" in name:
+        added_series = TimeSeries(series_type="Lorentz", size=20000, r=28.01)
+    elif "28.1" in name:
+        added_series = TimeSeries(series_type="Lorentz", size=20000, r=28.1)
+    elif "28.0001" in name:
+        added_series = TimeSeries(series_type="Lorentz", size=20000, r=28.0001)
+    elif "30" in name:
+        added_series = TimeSeries(series_type="Lorentz", size=20000, r=30)
+    elif "27.9" in name:
+        added_series = TimeSeries(series_type="Lorentz", size=20000, r=27.9)
+    else:
+        added_series = None
+
+    # Собираем series_list
+    if added_series:
+        series_list = [base_series, added_series]
+    else:
+        series_list = [base_series]
+
+    # Обработка
+    processor = TSProcessor(k=16, mu=0.45)
+    temp_path = f"../assets/labels/{name}.npz"
+    processor.fit(
+        time_series_list=series_list,
+        template_length=template_length,
+        max_template_spread=max_template_spread,
+        file_path=temp_path
+    )
+
+    return name, processor
 
 
-def predict_handler(gap, test_size_constant, epsilon, ts, tsproc):
-    ts_size = len(ts.values)
-    window_index = ts_size - (gap + 1) - test_size_constant
-    if window_index < 0 or window_index >= ts_size:
-        return None, None, None
-    values = tsproc.predict(ts, window_index, test_size_constant, epsilon)
-    real_values = np.array(ts.values[window_index:window_index + test_size_constant])
-    pred_values = np.array(values[-test_size_constant:])
-    is_np_point = 1 if np.isnan(pred_values[-1]) else 0
-    return pred_values[-1], is_np_point, real_values[-1]
+def calculate_distance(args):
+    """Функция для вычисления расстояний между центроидами"""
+    name, other_processor, base_processor = args
 
+    total_distance = 0
+    total_pairs = 0
 
-def research(r_values, ts_size, how_many_gaps, test_size_constant, dt=0.001, epsilon=0.01,
-             template_length_constant=4, template_spread_constant=10):
-    list_ts = [TimeSeries("Lorentz", size=size, r=r, dt=dt) for size, r in zip(ts_size, r_values) if size > 0]
-    tsproc = TSProcessor()
-    tsproc.fit(list_ts[1:], template_length_constant, template_spread_constant)
-    pred_points_values = []
-    is_np_points = []
-    real_points_values = []
-    ts = list_ts[0]
-    for gap in range(how_many_gaps):
-        pred_point, is_np_point, real_point = predict_handler(
-            gap, test_size_constant, epsilon, ts, tsproc
-        )
-        if pred_point is not None:
-            pred_points_values.append(pred_point)
-            is_np_points.append(is_np_point)
-            real_points_values.append(real_point)
-    return rmse(pred_points_values, real_points_values), np.mean(is_np_points), mape(pred_points_values,
-                                                                                     real_points_values)
+    # Сравниваем центроиды для каждого шаблона
+    for template_id in base_processor.motifs.keys():
+        if template_id in other_processor.motifs:
+            base_centroids = base_processor.motifs[template_id]
+            other_centroids = other_processor.motifs[template_id]
+
+            # Вычисляем попарные расстояния между центроидами
+            distances = cdist(base_centroids, other_centroids)
+
+            # Находим минимальные расстояния для каждого базового центроида
+            min_distances = np.min(distances, axis=1)
+
+            total_distance += np.sum(min_distances)
+            total_pairs += len(min_distances)
+
+    # Вычисляем среднее расстояние
+    if total_pairs > 0:
+        avg_distance = total_distance / total_pairs
+        return name, avg_distance
+    else:
+        return name, None
 
 
 def main():
-    general_size = 10000
-    deviation = float(sys.argv[1])
-    prediction_size = int(sys.argv[2])
-    share = float(sys.argv[3])
-    sizes = [int(general_size * (1-share)), int(general_size * share)]
-    experiment = sys.argv[4]
-    how_many_gaps = 2000
-    rmses, np_points, mape = research(
-        r_values=[28, 28, 28 + deviation],
-        ts_size=np.array([how_many_gaps + 100 + sizes[0]] + list(sizes)),
-        how_many_gaps=how_many_gaps,
-        test_size_constant=prediction_size
-    )
-    with open(f"/home/ikvasilev/PaTHoP/assets/results/{experiment}/share_experiment.txt", "a") as f:
-        f.write(f"{deviation},{float(sys.argv[3])},{prediction_size},{rmses},{np_points},{mape},{general_size}\n")
+    # Параметры исследования
+    base_size = 10000
+    template_length = 4
+    max_template_spread = 10
+
+    # Определение комбинаций данных
+    data_combinations = {
+        "only_base_10000_28": {},
+        "base_optimal_r = 27.99": {},
+        "base_suboptimal_r = 28.01": {},
+        "base_other_r = 28.1": {},
+        "base_other_r = 28.0001": {},
+        "base_other_r = 30": {},
+        "base_other_r = 27.9": {}
+    }
+
+    # Подготовка аргументов для параллельной обработки
+    process_args = [
+        (name, config, template_length, max_template_spread)
+        for name, config in data_combinations.items()
+    ]
+
+    # Параллельная обработка комбинаций
+    print("Запуск параллельной обработки комбинаций...")
+    with mp.Pool(processes=4) as pool:
+        results = list(tqdm(pool.imap(process_combination, process_args),
+                            total=len(process_args)))
+
+    # Собираем процессоры в словарь
+    processors = {name: processor for name, processor in results}
+
+    # Открываем файл для записи
+    with open('../assets/results/centroids_diff/centr.txt', 'w', encoding='utf-8') as f:
+        f.write("Генерация данных завершена.\n")
+
+        # Вычисление метрик близости центроидов (пункт А)
+        f.write("\nВычисление метрик близости центроидов...\n")
+        base_processor = processors["only_base_10000_28"]
+
+        # Подготовка аргументов для параллельного вычисления расстояний
+        distance_args = [
+            (name, processors[name], base_processor)
+            for name in ["base_optimal_r = 27.99",
+                         "base_suboptimal_r = 28.01",
+                         "base_other_r = 28.1",
+                         "base_other_r = 28.0001",
+                         "base_other_r = 30",
+                         "base_other_r = 27.9"]
+        ]
+
+        # Параллельное вычисление расстояний
+        with mp.Pool(processes=mp.cpu_count()) as pool:
+            distance_results = list(tqdm(pool.imap(calculate_distance, distance_args),
+                                         total=len(distance_args)))
+
+        # Запись результатов
+        for name, avg_distance in distance_results:
+            if avg_distance is not None:
+                f.write(f"Среднее расстояние между центроидами ({name}): {avg_distance:.6f}\n")
+            else:
+                f.write(f"Нет данных для сравнения ({name})\n")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
+    # Важно: для Windows нужно использовать if __name__ == "__main__"
     main()
