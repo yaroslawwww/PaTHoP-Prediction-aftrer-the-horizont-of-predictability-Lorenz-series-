@@ -180,42 +180,85 @@ def compute_davies_bouldin(X, labels):
     return db / K
 
 
-# 8. SD Index
-def compute_sd_index(X, labels, alpha=1.0):
-    non_noise_mask = (labels != 0)
-    X_clean = X[non_noise_mask]
-    labels_clean = labels[non_noise_mask]
+import numpy as np
+from scipy.spatial.distance import pdist, squareform
 
-    if len(X_clean) == 0:
-        return 0.0
 
-    unique_labels = np.unique(labels_clean)
-    K = len(unique_labels)
-    n_samples, n_features = X_clean.shape
+def compute_sd_index(X: np.ndarray, labels: np.ndarray, alpha: float = None):
+    """
+    Вычисляет SD validity index для оценки качества кластеризации.
 
-    if K == 0:
-        return 0.0
+    SD-индекс минимизируется, т.е. чем меньше его значение, тем лучше кластеризация.
+    Индекс основан на комбинации меры компактности (Scat) и меры разделения (Dis).
 
-    overall_var = np.var(X_clean, axis=0, ddof=1)
-    scat = 0.0
-    for label in unique_labels:
-        cluster_points = X_clean[labels_clean == label]
-        cluster_var = np.var(cluster_points, axis=0, ddof=1)
-        scat += np.linalg.norm(cluster_var) / np.linalg.norm(overall_var)
-    scat /= K
+    Формула: SD = alpha * Scat(NC) + Dis(NC)
 
-    centroids = []
-    for label in unique_labels:
-        centroids.append(np.mean(X_clean[labels_clean == label], axis=0))
-    centroids = np.array(centroids)
+    Аргументы:
+    X (np.ndarray): Массив данных, где строки - это объекты, а столбцы - признаки.
+                    Форма: (n_samples, n_features).
+    labels (np.ndarray): Массив с метками кластеров для каждого объекта.
+                         Форма: (n_samples,).
+    alpha (float, optional): Весовой коэффициент. Если None, используется Dis(NC) для
+                             текущей кластеризации (прагматичный подход). Согласно
+                             оригинальной статье, здесь должно быть значение Dis(NC_max),
+                             где NC_max - максимальное число кластеров в исследовании.
 
-    if K < 2:
-        return alpha * scat
+    Возвращает:
+    float: Значение SD-индекса. Возвращает np.inf, если число кластеров < 2.
 
-    D_max = np.max(pdist(centroids, 'euclidean'))
-    D_min = np.min(pdist(centroids, 'euclidean'))
-    dis = (D_max / D_min) * np.sum(pdist(centroids, 'euclidean')) if D_min > 0 else 0
-    return alpha * scat + dis
+    Примечание:
+    Реализация Dis(NC) основана на стандартной формуле (max_dist / min_dist),
+    а не на более сложной и, вероятно, ошибочной версии из предоставленной таблицы.
+    """
+    unique_labels = np.unique(labels)
+    nc = len(unique_labels)
+
+    if nc < 2:
+        # Индекс не определен для одного кластера
+        return np.inf
+
+    # --- 1. Вычисление центров кластеров ---
+    centers = np.array([X[labels == i].mean(axis=0) for i in unique_labels])
+
+    # --- 2. Вычисление Scat(NC) ---
+    # Общее стандартное отклонение всего набора данных
+    total_std_norm = np.linalg.norm(np.std(X, axis=0))
+
+    # Сумма норм векторов стандартных отклонений для каждого кластера
+    sum_cluster_std_norm = 0.0
+    for i in unique_labels:
+        cluster_points = X[labels == i]
+        # Стандартное отклонение можно вычислить, если в кластере больше 1 точки
+        if len(cluster_points) > 1:
+            sum_cluster_std_norm += np.linalg.norm(np.std(cluster_points, axis=0))
+
+    scat_nc = (1 / nc) * (sum_cluster_std_norm / total_std_norm)
+
+    # --- 3. Вычисление Dis(NC) ---
+    # Матрица попарных расстояний между центрами кластеров
+    center_dists = pdist(centers)
+
+    # Если расстояний нет (например, все центры совпали), возвращаем inf
+    if center_dists.size == 0:
+        return np.inf
+
+    d_max = np.max(center_dists)
+    d_min = np.min(center_dists)
+
+    # Избегаем деления на ноль, если все центры в одной точке
+    if d_min == 0:
+        return np.inf
+
+    dis_nc = d_max / d_min
+
+    # --- 4. Определение alpha и вычисление SD-индекса ---
+    if alpha is None:
+        # Прагматичный подход: использовать Dis(NC) для текущего числа кластеров
+        alpha = dis_nc
+
+    sd = alpha * scat_nc + dis_nc
+
+    return sd
 
 
 # 9. S_Dbw Index

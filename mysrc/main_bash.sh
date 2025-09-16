@@ -6,13 +6,12 @@ metrics=(
     "calinski_harabasz"
     "xie_beni"
     "davies_bouldin"
-    "sd_index"
     "noise_percentage"
     "avg_cluster_size"
 )
 
 # Значения параметра для третьего аргумента
-param_values=("0.001" "0.1" "1")
+param_values=("0.0001" "0.1" "-0.01" "-0.1" "10")
 
 experiment_name="metrics_experiment"
 
