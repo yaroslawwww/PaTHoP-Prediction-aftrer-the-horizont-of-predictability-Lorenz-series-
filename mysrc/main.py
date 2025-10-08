@@ -5,32 +5,8 @@ import os
 from WishartClusterizationAlgorithm import Wishart
 from sklearn.cluster import DBSCAN
 from scipy.spatial.distance import cdist
+from scipy.stats import entropy
 from tqdm import tqdm
-
-
-def rmse(y_true, y_pred):
-    y_pred = np.array(y_pred)
-    y_true = np.array(y_true)
-    mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
-    y_true_masked = y_true[mask]
-    y_pred_masked = y_pred[mask]
-    return np.sqrt(np.mean((y_true_masked - y_pred_masked) ** 2)) if len(y_true_masked) > 0 else np.nan
-
-
-def mape(y_true, y_pred):
-    y_pred = np.array(y_pred)
-    y_true = np.array(y_true)
-    mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
-    y_true_masked = y_true[mask]
-    y_pred_masked = y_pred[mask]
-    if len(y_true_masked) == 0:
-        return 0
-    zero_mask = y_true_masked != 0
-    if not np.any(zero_mask):
-        return np.nan
-    y_true_non_zero = y_true_masked[zero_mask]
-    y_pred_non_zero = y_pred_masked[zero_mask]
-    return np.mean(np.abs((y_true_non_zero - y_pred_non_zero) / y_true_non_zero))
 
 
 class Lorentz:
@@ -52,19 +28,15 @@ class Lorentz:
         k_1 = self.X(x, y, s)
         l_1 = self.Y(x, y, z, r)
         m_1 = self.Z(x, y, z, b)
-
         k_2 = self.X((x + k_1 * dt * 0.5), (y + l_1 * dt * 0.5), s)
         l_2 = self.Y((x + k_1 * dt * 0.5), (y + l_1 * dt * 0.5), (z + m_1 * dt * 0.5), r)
         m_2 = self.Z((x + k_1 * dt * 0.5), (y + l_1 * dt * 0.5), (z + m_1 * dt * 0.5), b)
-
         k_3 = self.X((x + k_2 * dt * 0.5), (y + l_2 * dt * 0.5), s)
         l_3 = self.Y((x + k_2 * dt * 0.5), (y + l_2 * dt * 0.5), (z + m_2 * dt * 0.5), r)
         m_3 = self.Z((x + k_2 * dt * 0.5), (y + l_2 * dt * 0.5), (z + m_2 * dt * 0.5), b)
-
         k_4 = self.X((x + k_3 * dt), (y + l_3 * dt), s)
         l_4 = self.Y((x + k_3 * dt), (y + l_3 * dt), (z + m_3 * dt), r)
         m_4 = self.Z((x + k_3 * dt), (y + l_3 * dt), (z + m_3 * dt), b)
-
         x += (k_1 + 2 * k_2 + 2 * k_3 + k_4) * dt * (1 / 6)
         y += (l_1 + 2 * l_2 + 2 * l_3 + l_4) * dt * (1 / 6)
         z += (m_1 + 2 * m_2 + 2 * m_3 + m_4) * dt * (1 / 6)
@@ -92,20 +64,10 @@ class TimeSeries:
         else:
             self.values = np.array(array)
             self.values = (self.values - self.values.min()) / (self.values.max() - self.values.min())
-        self.train = None
-        self.test = None
-
-    def split_train_val_test(self, window_index, test_size=100):
-        if window_index + test_size > len(self.values):
-            raise ValueError("test index out of range")
-        self.train = self.values[:window_index]
-        self.test = self.values[window_index:window_index + test_size]
 
 
 class Templates:
     def __init__(self, template_length, max_template_spread):
-        self.train_set = None
-        self.affiliation_matrix = None
         self.template_length = template_length
         self.max_template_spread = max_template_spread
         templates_quantity = max_template_spread ** (template_length - 1)
@@ -116,185 +78,129 @@ class Templates:
             block = np.repeat(np.arange(1, max_template_spread + 1), step_size)
             templates[:, i] = np.tile(block, repeat_count // max_template_spread) + templates[:, i - 1]
         self.templates = templates
-        shapes = np.diff(templates, axis=1)
-        self.observation_indexes = shapes[:, ::-1].cumsum(axis=1)[:, ::-1] * -1
 
-    def add_data_to_train_set(self, data, all_train_sets):
-        if len(data) == 0:
-            return
-        x_dim = self.templates.shape[0]
-        y_dim = max(len(data) - self.templates[i][-1] for i in range(x_dim))
-        if y_dim <= 0:
-            return
-        z_dim = self.templates.shape[1]
-        individual_train_set = np.full((x_dim, y_dim, z_dim), np.inf, dtype=float)
-        for i in range(len(self.templates)):
-            template_window = self.templates[i][-1]
-            n_windows = len(data) - template_window
-            if n_windows > 0:
-                time_series_indexes = self.templates[i] + np.arange(n_windows)[:, None]
-                time_series_vectors = data[time_series_indexes]
-                individual_train_set[i, :n_windows] = time_series_vectors
-        all_train_sets.append(individual_train_set)
-
-    def add_data_to_affiliation_matrix(self, data, affiliation_matrix, index):
-        x_dim = self.templates.shape[0]
-        y_dim = max(len(data) - self.templates[i][-1] for i in range(x_dim))
-        z_dim = self.templates.shape[1]
-        affiliation_matrix.append(np.full((x_dim, y_dim, z_dim), index, dtype=int))
-
-    def create_train_set(self, time_series_list):
+    def get_z_vectors(self, time_series_list):
         all_train_sets = []
-        affiliation_matrix = []
-        for i, time_series in enumerate(time_series_list):
-            data = np.array(time_series.train if time_series.train is not None else time_series.values)
-            self.add_data_to_train_set(data, all_train_sets)
-            self.add_data_to_affiliation_matrix(data, affiliation_matrix, i)
-        if all_train_sets:
-            self.train_set = np.concatenate(all_train_sets, axis=1)
-            self.affiliation_matrix = np.concatenate(affiliation_matrix, axis=1)
+        for time_series in time_series_list:
+            data = time_series.values
+            if len(data) == 0: continue
+            x_dim = self.templates.shape[0]
+            y_dim = max(len(data) - self.templates[i][-1] for i in range(x_dim))
+            if y_dim <= 0: continue
+            z_dim = self.templates.shape[1]
+            individual_train_set = np.full((x_dim, y_dim, z_dim), np.inf, dtype=float)
+            for i in range(len(self.templates)):
+                template_window = self.templates[i][-1]
+                n_windows = len(data) - template_window
+                if n_windows > 0:
+                    time_series_indexes = self.templates[i] + np.arange(n_windows)[:, None]
+                    time_series_vectors = data[time_series_indexes]
+                    individual_train_set[i, :n_windows] = time_series_vectors
+            all_train_sets.append(individual_train_set)
+
+        if not all_train_sets:
+            return np.empty((self.templates.shape[0], 0, self.templates.shape[1]))
+
+        return np.concatenate(all_train_sets, axis=1)
 
 
-class TSProcessor:
-    def __init__(self, k=16, mu=0.45):
-        self.templates_ = None
-        self.time_series_ = None
-        self.k, self.mu = k, mu
-        self.motifs = None
+class CentroidAnalyzer:
+    def load_centroids_from_cache(self, time_series_list, template_length, max_template_spread, cache_path):
+        templates = Templates(template_length, max_template_spread)
+        motifs = dict()
 
-    def fit(self, time_series_list, template_length, max_template_spread):
-        print("fitting")
-        self.templates_ = Templates(template_length, max_template_spread)
-        self.templates_.create_train_set(time_series_list)
-        wishart = Wishart(k=self.k, mu=self.mu)
-        self.motifs = dict()
-        file_path = f"../assets/labels/{sys.argv[4]}_{sys.argv[1]}_100_{sys.argv[3]}_{sys.argv[5]}.npz"
-        if os.path.exists(file_path):
-            save_labels = np.load(file_path)
-            z_vectors = self.templates_.train_set
-            for template in tqdm(range(z_vectors.shape[0])):
-                inf_mask = ~np.isinf(z_vectors[template]).any(axis=1)
-                temp_z_v = z_vectors[template][inf_mask]
-                wishart.labels_ = save_labels[f"arr_{template}"]
-                cluster_labels, cluster_sizes = np.unique(wishart.labels_[wishart.labels_ > -1], return_counts=True)
-                motifs = [temp_z_v[wishart.labels_ == i].mean(axis=0) for i in cluster_labels]
-                if template in self.motifs:
-                    self.motifs[template] += list(np.array(motifs).reshape(-1, len(motifs[0])))
-                else:
-                    self.motifs[template] = list(np.array(motifs).reshape(-1, len(motifs[0])))
-        else:
-            save_labels = []
-            z_vectors = self.templates_.train_set
-            for template in tqdm(range(z_vectors.shape[0])):
-                inf_mask = ~np.isinf(z_vectors[template]).any(axis=1)
-                temp_z_v = z_vectors[template][inf_mask]
-                wishart.fit(temp_z_v)
-                cluster_labels, cluster_sizes = np.unique(wishart.labels_[wishart.labels_ > -1], return_counts=True)
-                save_labels.append(wishart.labels_)
-                motifs = [temp_z_v[wishart.labels_ == i].mean(axis=0) for i in cluster_labels]
-                if template in self.motifs:
-                    self.motifs[template] += list(np.array(motifs).reshape(-1, len(motifs[0])))
-                else:
-                    self.motifs[template] = list(np.array(motifs).reshape(-1, len(motifs[0])))
-            np.savez(file_path, *save_labels)
-        for template in self.motifs.keys():
-            self.motifs[template] = np.array(self.motifs[template])
+        if not os.path.exists(cache_path):
+            raise FileNotFoundError(f"Cache file not found: {cache_path}.")
 
-    def predict(self, time_series, window_index, test_size, eps):
-        self.time_series_ = time_series
-        self.time_series_.split_train_val_test(window_index, test_size)
-        steps = len(self.time_series_.test)
-        values = np.array(list(self.time_series_.train) + [np.nan] * steps)
-        forecast_trajectories = np.full((steps, 1), np.nan)
-        observation_indexes = self.templates_.observation_indexes
-        for step in range(steps):
-            test_vectors = values[:len(self.time_series_.train) + step][observation_indexes]
-            all_motifs = []
-            for template in self.motifs.keys():
-                train_truncated = self.motifs[template][:, :-1]
+        z_vectors = templates.get_z_vectors(time_series_list)
+        save_labels = np.load(cache_path)
 
-                distance_matrix = calc_distance_matrix([test_vectors[template]], train_truncated)
-                distance_mask = distance_matrix < eps
+        for template in range(z_vectors.shape[0]):
+            inf_mask = ~np.isinf(z_vectors[template]).any(axis=1)
+            temp_z_v = z_vectors[template][inf_mask]
 
-                matched_motifs = self.motifs[template][distance_mask.ravel()]
+            if f"arr_{template}" not in save_labels: continue
 
-                if matched_motifs.size > 0:
-                    all_motifs.append(matched_motifs)
+            labels = save_labels[f"arr_{template}"]
+            cluster_labels = np.unique(labels[labels > -1])
 
-            motifs_pool = np.vstack(all_motifs) if all_motifs else np.empty((0, 4))
+            current_motifs = [temp_z_v[labels == i].mean(axis=0) for i in cluster_labels]
 
-            forecast_point = self.freeze_point(motifs_pool)
-            forecast_trajectories[step, 0] = forecast_point
-            values[len(self.time_series_.train) + step] = forecast_point
+            if current_motifs:
+                motifs[template] = np.array(current_motifs)
 
-        return values
-
-    def freeze_point(self, motifs_pool):
-        if motifs_pool.size == 0:
-            return np.nan
-        points_pool = motifs_pool[:, -1].reshape(-1, 1)
-        dbs = DBSCAN(0.01, min_samples=4)
-        dbs.fit(points_pool)
-        cluster_labels, cluster_sizes = np.unique(dbs.labels_[dbs.labels_ > -1], return_counts=True)
-        if cluster_labels.size > 0 and np.count_nonzero((cluster_sizes / cluster_sizes.max()).round(2) > 0.3) == 1:
-            mask = (dbs.labels_ == cluster_labels[cluster_sizes.argmax()])
-            return points_pool[mask].mean()
-        return np.nan
+        return motifs
 
 
-def calc_distance_matrix(test_vectors, train_vectors):
-    return np.squeeze(cdist(test_vectors, train_vectors, 'euclidean'), axis=0)
+def analyze_centroids(base_size_arg, added_size_arg, deviation_arg, template_length, max_template_spread):
+    analyzer = CentroidAnalyzer()
 
+    # --- CHANGED: Correctly reconstruct conditions for loading BOTH cache files ---
+    # 1. Load BASE centroids (from 0_10000_0.0.npz)
+    # This file was created with added_size=0, base_size=10000, deviation=0.0
+    base_ts_ref = TimeSeries(size=10000, r=28)
+    empty_ts_ref = TimeSeries(size=0, r=28)  # Represents the added_size=0 part
+    base_cache_path = f"../assets/labels/0_10000_0.0.npz"
 
-def predict_handler(gap, test_size_constant, epsilon, ts, tsproc):
-    ts_size = len(ts.values)
-    window_index = ts_size - (gap + 1) - test_size_constant
-    if window_index < 0 or window_index >= ts_size:
-        return None, None, None
-    values = tsproc.predict(ts, window_index, test_size_constant, epsilon)
-    real_values = np.array(ts.values[window_index:window_index + test_size_constant])
-    pred_values = np.array(values[-test_size_constant:])
-    is_np_point = 1 if np.isnan(pred_values[-1]) else 0
-    return pred_values[-1], is_np_point, real_values[-1]
+    print(f"Loading reference centroids from: {base_cache_path}")
+    base_motifs = analyzer.load_centroids_from_cache(
+        [base_ts_ref, empty_ts_ref],
+        template_length, max_template_spread, base_cache_path
+    )
 
+    # 2. Load MIXED centroids (from the file specified by args)
+    # This file was created with the sizes and deviation from the command line
+    mixed_base_ts = TimeSeries(size=base_size_arg, r=28)
+    mixed_added_ts = TimeSeries(size=added_size_arg, r=(28 + deviation_arg))
+    mixed_cache_path = f"../assets/labels/{added_size_arg}_{base_size_arg}_{deviation_arg}.npz"
 
-def research(r_values, ts_size, how_many_gaps, test_size_constant, dt=0.001, epsilon=0.01,
-             template_length_constant=4, template_spread_constant=10):
-    list_ts = [TimeSeries("Lorentz", size=size, r=r, dt=dt) for size, r in zip(ts_size, r_values) if size > 0]
-    tsproc = TSProcessor()
-    tsproc.fit(list_ts[1:], template_length_constant, template_spread_constant)
-    pred_points_values = []
-    is_np_points = []
-    real_points_values = []
-    ts = list_ts[0]
-    for gap in range(how_many_gaps):
-        pred_point, is_np_point, real_point = predict_handler(
-            gap, test_size_constant, epsilon, ts, tsproc
-        )
-        if pred_point is not None:
-            pred_points_values.append(pred_point)
-            is_np_points.append(is_np_point)
-            real_points_values.append(real_point)
-    return rmse(pred_points_values, real_points_values), np.mean(is_np_points), mape(pred_points_values,
-                                                                                     real_points_values)
+    print(f"Loading mixed centroids from: {mixed_cache_path}")
+    mixed_motifs = analyzer.load_centroids_from_cache(
+        [mixed_base_ts, mixed_added_ts],
+        template_length, max_template_spread, mixed_cache_path
+    )
+
+    # 3. Compare and calculate metrics
+    all_min_distances = []
+    total_centroids = 0
+
+    for template_idx, base_centroids in base_motifs.items():
+        if template_idx in mixed_motifs:
+            mixed_centroids = mixed_motifs[template_idx]
+            distance_matrix = cdist(base_centroids, mixed_centroids)
+            min_distances_for_template = np.min(distance_matrix, axis=1)
+            all_min_distances.extend(min_distances_for_template)
+
+    for _, centroids in mixed_motifs.items():
+        total_centroids += len(centroids)
+
+    avg_distance = np.mean(all_min_distances) if all_min_distances else np.nan
+    avg_centroids_per_template = total_centroids / len(mixed_motifs) if mixed_motifs else 0.0
+
+    return avg_distance, avg_centroids_per_template
 
 
 def main():
-    base_size = int(sys.argv[5])
     deviation = float(sys.argv[1])
-    prediction_size = int(sys.argv[2])
-    sizes = [base_size, int(float(sys.argv[3]))]
-    general_size = base_size + int(float(sys.argv[3]))
+    added_size = int(sys.argv[3])
     experiment = sys.argv[4]
-    how_many_gaps = 10000
-    rmses, np_points, mape = research(
-        r_values=[28, 28, 28 + deviation],
-        ts_size=np.array([how_many_gaps + 100 + sizes[0]] + list(sizes)),
-        how_many_gaps=how_many_gaps,
-        test_size_constant=prediction_size
+    base_size = int(sys.argv[5])
+
+    avg_distance, avg_centroids = analyze_centroids(
+        base_size_arg=base_size,
+        added_size_arg=added_size,
+        deviation_arg=deviation,
+        template_length=4,
+        max_template_spread=10
     )
-    with open(f"/home/ikvasilev/PaTHoP/assets/results/{experiment}/size_experiment_final_only_false_rows.txt", "a") as f:
-        f.write(f"{deviation},{int(float(sys.argv[3]))},{prediction_size},{rmses},{np_points},{mape},{general_size}\n")
+
+    output_dir = f"/home/ikvasilev/PaTHoP/assets/results/{experiment}"
+    os.makedirs(output_dir, exist_ok=True)
+    output_filename = f"{output_dir}/centroid_analysis.txt"
+
+    with open(output_filename, "a") as f:
+        f.write(f"{deviation},{base_size},{added_size},{avg_distance},{avg_centroids}\n")
+    print(f"Results for deviation={deviation}, added_size={added_size} saved to {output_filename}")
 
 
 if __name__ == '__main__':
