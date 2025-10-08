@@ -108,10 +108,6 @@ class CentroidAnalyzer:
     def load_centroids_from_cache(self, time_series_list, template_length, max_template_spread, cache_path):
         templates = Templates(template_length, max_template_spread)
         motifs = dict()
-
-        if not os.path.exists(cache_path):
-            raise FileNotFoundError(f"Cache file not found: {cache_path}.")
-
         z_vectors = templates.get_z_vectors(time_series_list)
         save_labels = np.load(cache_path)
 
