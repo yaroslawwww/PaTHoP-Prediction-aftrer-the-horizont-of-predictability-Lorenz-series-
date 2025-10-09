@@ -5,8 +5,32 @@ import os
 from WishartClusterizationAlgorithm import Wishart
 from sklearn.cluster import DBSCAN
 from scipy.spatial.distance import cdist
-from scipy.stats import entropy
 from tqdm import tqdm
+
+
+def rmse(y_true, y_pred):
+    y_pred = np.array(y_pred)
+    y_true = np.array(y_true)
+    mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
+    y_true_masked = y_true[mask]
+    y_pred_masked = y_pred[mask]
+    return np.sqrt(np.mean((y_true_masked - y_pred_masked) ** 2)) if len(y_true_masked) > 0 else np.nan
+
+
+def mape(y_true, y_pred):
+    y_pred = np.array(y_pred)
+    y_true = np.array(y_true)
+    mask = ~np.isnan(y_true) & ~np.isnan(y_pred)
+    y_true_masked = y_true[mask]
+    y_pred_masked = y_pred[mask]
+    if len(y_true_masked) == 0:
+        return 0
+    zero_mask = y_true_masked != 0
+    if not np.any(zero_mask):
+        return np.nan
+    y_true_non_zero = y_true_masked[zero_mask]
+    y_pred_non_zero = y_pred_masked[zero_mask]
+    return np.mean(np.abs((y_true_non_zero - y_pred_non_zero) / y_true_non_zero))
 
 
 class Lorentz:
@@ -28,15 +52,19 @@ class Lorentz:
         k_1 = self.X(x, y, s)
         l_1 = self.Y(x, y, z, r)
         m_1 = self.Z(x, y, z, b)
+
         k_2 = self.X((x + k_1 * dt * 0.5), (y + l_1 * dt * 0.5), s)
         l_2 = self.Y((x + k_1 * dt * 0.5), (y + l_1 * dt * 0.5), (z + m_1 * dt * 0.5), r)
         m_2 = self.Z((x + k_1 * dt * 0.5), (y + l_1 * dt * 0.5), (z + m_1 * dt * 0.5), b)
+
         k_3 = self.X((x + k_2 * dt * 0.5), (y + l_2 * dt * 0.5), s)
         l_3 = self.Y((x + k_2 * dt * 0.5), (y + l_2 * dt * 0.5), (z + m_2 * dt * 0.5), r)
         m_3 = self.Z((x + k_2 * dt * 0.5), (y + l_2 * dt * 0.5), (z + m_2 * dt * 0.5), b)
+
         k_4 = self.X((x + k_3 * dt), (y + l_3 * dt), s)
         l_4 = self.Y((x + k_3 * dt), (y + l_3 * dt), (z + m_3 * dt), r)
         m_4 = self.Z((x + k_3 * dt), (y + l_3 * dt), (z + m_3 * dt), b)
+
         x += (k_1 + 2 * k_2 + 2 * k_3 + k_4) * dt * (1 / 6)
         y += (l_1 + 2 * l_2 + 2 * l_3 + l_4) * dt * (1 / 6)
         z += (m_1 + 2 * m_2 + 2 * m_3 + m_4) * dt * (1 / 6)
@@ -64,10 +92,20 @@ class TimeSeries:
         else:
             self.values = np.array(array)
             self.values = (self.values - self.values.min()) / (self.values.max() - self.values.min())
+        self.train = None
+        self.test = None
+
+    def split_train_val_test(self, window_index, test_size=100):
+        if window_index + test_size > len(self.values):
+            raise ValueError("test index out of range")
+        self.train = self.values[:window_index]
+        self.test = self.values[window_index:window_index + test_size]
 
 
 class Templates:
     def __init__(self, template_length, max_template_spread):
+        self.train_set = None
+        self.affiliation_matrix = None
         self.template_length = template_length
         self.max_template_spread = max_template_spread
         templates_quantity = max_template_spread ** (template_length - 1)
@@ -78,126 +116,175 @@ class Templates:
             block = np.repeat(np.arange(1, max_template_spread + 1), step_size)
             templates[:, i] = np.tile(block, repeat_count // max_template_spread) + templates[:, i - 1]
         self.templates = templates
+        shapes = np.diff(templates, axis=1)
+        self.observation_indexes = shapes[:, ::-1].cumsum(axis=1)[:, ::-1] * -1
 
-    def get_z_vectors(self, time_series_list):
+    def add_data_to_train_set(self, data, all_train_sets):
+        if len(data) == 0:
+            return
+        x_dim = self.templates.shape[0]
+        y_dim = max(len(data) - self.templates[i][-1] for i in range(x_dim))
+        if y_dim <= 0:
+            return
+        z_dim = self.templates.shape[1]
+        individual_train_set = np.full((x_dim, y_dim, z_dim), np.inf, dtype=float)
+        for i in range(len(self.templates)):
+            template_window = self.templates[i][-1]
+            n_windows = len(data) - template_window
+            if n_windows > 0:
+                time_series_indexes = self.templates[i] + np.arange(n_windows)[:, None]
+                time_series_vectors = data[time_series_indexes]
+                individual_train_set[i, :n_windows] = time_series_vectors
+        all_train_sets.append(individual_train_set)
+
+    def add_data_to_affiliation_matrix(self, data, affiliation_matrix, index):
+        x_dim = self.templates.shape[0]
+        y_dim = max(len(data) - self.templates[i][-1] for i in range(x_dim))
+        z_dim = self.templates.shape[1]
+        affiliation_matrix.append(np.full((x_dim, y_dim, z_dim), index, dtype=int))
+
+    def create_train_set(self, time_series_list):
         all_train_sets = []
-        for time_series in time_series_list:
-            data = time_series.values
-            if len(data) == 0: continue
-            x_dim = self.templates.shape[0]
-            y_dim = max(len(data) - self.templates[i][-1] for i in range(x_dim))
-            if y_dim <= 0: continue
-            z_dim = self.templates.shape[1]
-            individual_train_set = np.full((x_dim, y_dim, z_dim), np.inf, dtype=float)
-            for i in range(len(self.templates)):
-                template_window = self.templates[i][-1]
-                n_windows = len(data) - template_window
-                if n_windows > 0:
-                    time_series_indexes = self.templates[i] + np.arange(n_windows)[:, None]
-                    time_series_vectors = data[time_series_indexes]
-                    individual_train_set[i, :n_windows] = time_series_vectors
-            all_train_sets.append(individual_train_set)
-
-        if not all_train_sets:
-            return np.empty((self.templates.shape[0], 0, self.templates.shape[1]))
-
-        return np.concatenate(all_train_sets, axis=1)
+        affiliation_matrix = []
+        for i, time_series in enumerate(time_series_list):
+            data = np.array(time_series.train if time_series.train is not None else time_series.values)
+            self.add_data_to_train_set(data, all_train_sets)
+            self.add_data_to_affiliation_matrix(data, affiliation_matrix, i)
+        if all_train_sets:
+            self.train_set = np.concatenate(all_train_sets, axis=1)
+            self.affiliation_matrix = np.concatenate(affiliation_matrix, axis=1)
 
 
-class CentroidAnalyzer:
-    def load_centroids_from_cache(self, time_series_list, template_length, max_template_spread, cache_path):
-        templates = Templates(template_length, max_template_spread)
-        motifs = dict()
-        z_vectors = templates.get_z_vectors(time_series_list)
-        save_labels = np.load(cache_path)
+class TSProcessor:
+    def __init__(self, k=16, mu=0.45):
+        self.templates_ = None
+        self.time_series_ = None
+        self.k, self.mu = k, mu
+        self.motifs = None
 
-        for template in range(z_vectors.shape[0]):
+    def fit(self, time_series_list, template_length, max_template_spread,file_path):
+        print("fitting")
+        self.templates_ = Templates(template_length, max_template_spread)
+        self.templates_.create_train_set(time_series_list)
+        wishart = Wishart(k=self.k, mu=self.mu)
+        self.motifs = dict()
+        save_labels = []
+        z_vectors = self.templates_.train_set
+        for template in tqdm(range(z_vectors.shape[0])):
             inf_mask = ~np.isinf(z_vectors[template]).any(axis=1)
             temp_z_v = z_vectors[template][inf_mask]
+            wishart.fit(temp_z_v)
+            cluster_labels, cluster_sizes = np.unique(wishart.labels_[wishart.labels_ > -1], return_counts=True)
+            save_labels.append(wishart.labels_)
+            motifs = [temp_z_v[wishart.labels_ == i].mean(axis=0) for i in cluster_labels]
+            if template in self.motifs:
+                self.motifs[template] += list(np.array(motifs).reshape(-1, len(motifs[0])))
+            else:
+                self.motifs[template] = list(np.array(motifs).reshape(-1, len(motifs[0])))
+        np.savez(file_path, *save_labels)
+        for template in self.motifs.keys():
+            self.motifs[template] = np.array(self.motifs[template])
 
-            if f"arr_{template}" not in save_labels: continue
 
-            labels = save_labels[f"arr_{template}"]
-            cluster_labels = np.unique(labels[labels > -1])
-
-            current_motifs = [temp_z_v[labels == i].mean(axis=0) for i in cluster_labels]
-
-            if current_motifs:
-                motifs[template] = np.array(current_motifs)
-
-        return motifs
+import numpy as np
+from scipy.spatial.distance import cdist
+from tqdm import tqdm
+import multiprocessing as mp
+from functools import partial
 
 
-def analyze_centroids(base_size_arg, added_size_arg, deviation_arg, template_length, max_template_spread):
-    analyzer = CentroidAnalyzer()
-
-    # --- CHANGED: Correctly reconstruct conditions for loading BOTH cache files ---
-    # 1. Load BASE centroids (from 0_10000_0.0.npz)
-    # This file was created with added_size=0, base_size=10000, deviation=0.0
-    base_ts_ref = TimeSeries(size=10000, r=28)
-    empty_ts_ref = TimeSeries(size=0, r=28)  # Represents the added_size=0 part
-    base_cache_path = f"../assets/labels/0_10000_0.0.npz"
-
-    print(f"Loading reference centroids from: {base_cache_path}")
-    base_motifs = analyzer.load_centroids_from_cache(
-        [base_ts_ref, empty_ts_ref],
-        template_length, max_template_spread, base_cache_path
+def process_combination():
+    base_size = 10000
+    base_series = TimeSeries(series_type="Lorentz", size=base_size, r=28)
+    second_series_size = int(float(sys.argv[5]))
+    second_series = TimeSeries(series_type="Lorentz", size=second_series_size, r=28)
+    base_processor = TSProcessor(k=16, mu=0.45)
+    temp_path = f"../assets/labels/0_10000_0.0.npz"
+    base_processor.fit(
+        time_series_list=[base_series],
+        template_length=4,
+        max_template_spread=10,
+        file_path=temp_path
+    )
+    other_processor = TSProcessor(k=16, mu=0.45)
+    temp_path = f"../assets/labels/0_{second_series_size}_0.0.npz"
+    other_processor.fit(
+        time_series_list=[second_series],
+        template_length=4,
+        max_template_spread=10,
+        file_path=temp_path
     )
 
-    # 2. Load MIXED centroids (from the file specified by args)
-    # This file was created with the sizes and deviation from the command line
-    mixed_base_ts = TimeSeries(size=base_size_arg, r=28)
-    mixed_added_ts = TimeSeries(size=added_size_arg, r=(28 + deviation_arg))
-    mixed_cache_path = f"../assets/labels/{added_size_arg}_{base_size_arg}_{deviation_arg}.npz"
+    total_distance = 0
+    total_pairs = 0
 
-    print(f"Loading mixed centroids from: {mixed_cache_path}")
-    mixed_motifs = analyzer.load_centroids_from_cache(
-        [mixed_base_ts, mixed_added_ts],
-        template_length, max_template_spread, mixed_cache_path
+    for template_id in base_processor.motifs.keys():
+        if template_id in other_processor.motifs:
+            base_centroids = base_processor.motifs[template_id]
+            other_centroids = other_processor.motifs[template_id]
+
+            distances = cdist(base_centroids, other_centroids)
+
+            min_distances = np.min(distances, axis=1)
+
+            total_distance += np.sum(min_distances)
+            total_pairs += len(min_distances)
+    if total_pairs > 0:
+        avg_distance = total_distance / total_pairs
+        return avg_distance
+
+def process_combination_added():
+    base_size = 10000
+    base_series = TimeSeries(series_type="Lorentz", size=base_size, r=28)
+    second_series_size = int(float(sys.argv[3]))
+    second_series = TimeSeries(series_type="Lorentz", size=second_series_size, r=float(sys.argv[1])+28)
+    base_processor = TSProcessor(k=16, mu=0.45)
+    temp_path = f"../assets/labels/0_10000_0.0.npz"
+    base_processor.fit(
+        time_series_list=[base_series],
+        template_length=4,
+        max_template_spread=10,
+        file_path=temp_path
+    )
+    other_processor = TSProcessor(k=16, mu=0.45)
+    temp_path = f"../assets/labels/{second_series_size}_{10000}_{float(sys.argv[1])}.npz"
+    other_processor.fit(
+        time_series_list=[base_series,second_series],
+        template_length=4,
+        max_template_spread=10,
+        file_path=temp_path
     )
 
-    # 3. Compare and calculate metrics
-    all_min_distances = []
-    total_centroids = 0
+    total_distance = 0
+    total_pairs = 0
+    avg_len_centroids = 0
+    for template_id in base_processor.motifs.keys():
+        if template_id in other_processor.motifs:
+            base_centroids = base_processor.motifs[template_id]
+            other_centroids = other_processor.motifs[template_id]
 
-    for template_idx, base_centroids in base_motifs.items():
-        if template_idx in mixed_motifs:
-            mixed_centroids = mixed_motifs[template_idx]
-            distance_matrix = cdist(base_centroids, mixed_centroids)
-            min_distances_for_template = np.min(distance_matrix, axis=1)
-            all_min_distances.extend(min_distances_for_template)
+            distances = cdist(base_centroids, other_centroids)
 
-    for _, centroids in mixed_motifs.items():
-        total_centroids += len(centroids)
+            min_distances = np.min(distances, axis=1)
 
-    avg_distance = np.mean(all_min_distances) if all_min_distances else np.nan
-    avg_centroids_per_template = total_centroids / len(mixed_motifs) if mixed_motifs else 0.0
-
-    return avg_distance, avg_centroids_per_template
-
+            total_distance += np.sum(min_distances)
+            total_pairs += len(min_distances)
+            avg_len_centroids += len(other_centroids)
+    if total_pairs > 0:
+        avg_distance = total_distance / total_pairs
+        avg_len_centroids = avg_len_centroids / len(other_processor.motifs.keys())
+        return avg_distance,avg_len_centroids
 
 def main():
-    deviation = float(sys.argv[1])
-    added_size = int(sys.argv[3])
-    experiment = sys.argv[4]
-    base_size = int(sys.argv[5])
 
-    avg_distance, avg_centroids = analyze_centroids(
-        base_size_arg=base_size,
-        added_size_arg=added_size,
-        deviation_arg=deviation,
-        template_length=4,
-        max_template_spread=10
-    )
+    if int(float(sys.argv[5])) != 10000:
+        avg_distance,avg_len_centroids = process_combination()
+    elif int(float(sys.argv[3])) > 0:
+        avg_distance,avg_len_centroids = process_combination_added()
+    else:
+        return
+    with open(f"/home/ikvasilev/PaTHoP/assets/results/centroids_diff/x.txt","a") as f:
+        f.write(f"{float(sys.argv[1])} 10 {int(float(sys.argv[3]))} Size_experiment {int(float(sys.argv[5]))} {avg_distance} {avg_len_centroids}\n")
 
-    output_dir = f"/home/ikvasilev/PaTHoP/assets/results/{experiment}"
-    os.makedirs(output_dir, exist_ok=True)
-    output_filename = f"{output_dir}/centroid_analysis.txt"
-
-    with open(output_filename, "a") as f:
-        f.write(f"{deviation},{base_size},{added_size},{avg_distance},{avg_centroids}\n")
-    print(f"Results for deviation={deviation}, added_size={added_size} saved to {output_filename}")
-
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

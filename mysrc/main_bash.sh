@@ -3,7 +3,7 @@
 DEVIATIONS=("0.1"  "2" "10" "-0.1" "0.01" "-0.01" "0.0001")
 for deviation in "${DEVIATIONS[@]}"; do
   for i in $(seq 0 23); do
-    added_size=$((0 + (i * 30000) / 23))
+    added_size=$(((i * 30000) / 23))
 
     sbatch -A proj_1716 ./bash \
       "$deviation" \
@@ -24,3 +24,4 @@ for i in $(seq 0 23); do
     "centroids_diff" \
     "$base_size"
 done
+
