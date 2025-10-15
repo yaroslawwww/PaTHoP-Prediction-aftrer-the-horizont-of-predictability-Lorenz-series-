@@ -193,11 +193,10 @@ import multiprocessing as mp
 from functools import partial
 
 
-def process_combination():
+def process_combination(other_size):
     base_size = 10000
     base_series = TimeSeries(series_type="Lorentz", size=base_size, r=28)
-    second_series_size = int(float(sys.argv[5]))
-    second_series = TimeSeries(series_type="Lorentz", size=second_series_size, r=28)
+    second_series = TimeSeries(series_type="Lorentz", size=other_size, r=28)
     base_processor = TSProcessor(k=16, mu=0.45)
     temp_path = f"../assets/labels/0_10000_0.0.npz"
     base_processor.fit(
@@ -207,7 +206,7 @@ def process_combination():
         file_path=temp_path
     )
     other_processor = TSProcessor(k=16, mu=0.45)
-    temp_path = f"../assets/labels/0_{second_series_size}_0.0.npz"
+    temp_path = f"../assets/labels/0_{other_size}_0.0.npz"
     other_processor.fit(
         time_series_list=[second_series],
         template_length=4,
@@ -233,11 +232,10 @@ def process_combination():
         avg_distance = total_distance / total_pairs
         return avg_distance
 
-def process_combination_added():
+def process_combination_added(other_size):
     base_size = 10000
     base_series = TimeSeries(series_type="Lorentz", size=base_size, r=28)
-    second_series_size = int(float(sys.argv[3]))
-    second_series = TimeSeries(series_type="Lorentz", size=second_series_size, r=float(sys.argv[1])+28)
+    second_series = TimeSeries(series_type="Lorentz", size=other_size, r=float(sys.argv[1])+28)
     base_processor = TSProcessor(k=16, mu=0.45)
     temp_path = f"../assets/labels/0_10000_0.0.npz"
     base_processor.fit(
@@ -247,7 +245,7 @@ def process_combination_added():
         file_path=temp_path
     )
     other_processor = TSProcessor(k=16, mu=0.45)
-    temp_path = f"../assets/labels/{second_series_size}_{10000}_{float(sys.argv[1])}.npz"
+    temp_path = f"../assets/labels/{other_size}_{10000}_{float(sys.argv[1])}.npz"
     other_processor.fit(
         time_series_list=[base_series,second_series],
         template_length=4,
@@ -275,16 +273,46 @@ def process_combination_added():
         avg_len_centroids = avg_len_centroids / len(other_processor.motifs.keys())
         return avg_distance,avg_len_centroids
 
-def main():
 
-    if int(float(sys.argv[5])) != 10000:
-        avg_distance,avg_len_centroids = process_combination()
-    elif int(float(sys.argv[3])) > 0:
-        avg_distance,avg_len_centroids = process_combination_added()
-    else:
-        return
-    with open(f"/home/ikvasilev/PaTHoP/assets/results/centroids_diff/x.txt","a") as f:
-        f.write(f"{float(sys.argv[1])} 10 {int(float(sys.argv[3]))} Size_experiment {int(float(sys.argv[5]))} {avg_distance} {avg_len_centroids}\n")
+import multiprocessing as mp
+from functools import partial
+
+
+def main():
+    sysargv5 = 10000
+    sysargv3 = 0
+    arg1 = float(sys.argv[1])
+
+    with mp.Pool(processes=8) as pool:
+        if arg1 == 0:
+            sysargv5_list = [10000 + int((i * 30000) / 23) for i in range(1, 24)]
+            process_func = partial(process_combination_wrapper, arg1=arg1, sysargv3=sysargv3)
+            results = pool.map(process_func, sysargv5_list)
+
+            with open(f"/home/ikvasilev/PaTHoP/assets/results/centroids_diff/x.txt", "a") as f:
+                for result in results:
+                    f.write(f"{result}\n")
+            return
+
+        else:
+            sysargv3_list = [int((i * 30000) / 23) for i in range(1, 24)]
+            process_func = partial(process_combination_added_wrapper, arg1=arg1, sysargv5=sysargv5)
+            results = pool.map(process_func, sysargv3_list)
+
+            with open(f"/home/ikvasilev/PaTHoP/assets/results/centroids_diff/x.txt", "a") as f:
+                for result in results:
+                    f.write(f"{result}\n")
+
+
+def process_combination_wrapper(sysargv5, arg1, sysargv3):
+    avg_distance, avg_len_centroids = process_combination(sysargv5)
+    return f"{arg1} 0 {sysargv3} Size_experiment {sysargv5} {avg_distance} {avg_len_centroids}"
+
+
+def process_combination_added_wrapper(sysargv3, arg1, sysargv5):
+    avg_distance, avg_len_centroids = process_combination_added(sysargv3)
+    return f"{arg1} 0 {sysargv3} centroids_diff {sysargv5} {avg_distance} {avg_len_centroids}"
+
 
 if __name__ == "__main__":
     main()
