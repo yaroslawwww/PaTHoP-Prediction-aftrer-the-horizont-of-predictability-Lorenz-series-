@@ -7,7 +7,7 @@ for deviation in "${DEVIATIONS[@]}"; do
       "$deviation" \
       "10" \
       "0" \
-      "centroids_diff" \
+      "Daemon" \
       "10000"
 done
 
@@ -16,6 +16,6 @@ sbatch -A proj_1716 ./bash \
   "0" \
   "10" \
   "0" \
-  "centroids_diff" \
+  "Daemon" \
   "10000"
 

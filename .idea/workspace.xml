@@ -8,14 +8,23 @@
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/assets" beforeDir="false" afterPath="$PROJECT_DIR$/assets" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/assets/results/Daemon/daemon.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/Daemon/daemon.ipynb" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/Daemon/metrics_vs_general_size_best_experiments.png" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/Daemon/metrics_vs_general_size_best_experiments.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/centroids_diff/random_name.png" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/centroids_diff/random_name.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/centroids_diff/plot_avg_clusters_count.png" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/centroids_diff/plot_avg_clusters_count.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/centroids_diff/plot_avg_distance.png" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/centroids_diff/plot_avg_distance.png" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/assets/results/centroids_diff/x.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/centroids_diff/x.ipynb" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/centroids_diff/x.txt" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/centroids_diff/x.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/deviations/deviations.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/deviations/deviations.ipynb" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/assets/results/dtw/dtw.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/dtw/dtw.ipynb" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/assets/results/dtw/rows.png" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/dtw/rows.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/subbackups/centroids_diff/x.txt" beforeDir="false" afterPath="$PROJECT_DIR$/assets/subbackups/centroids_diff/x.txt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/mysrc/bash" beforeDir="false" afterPath="$PROJECT_DIR$/mysrc/bash" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/latex/main.aux" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/latex/main.aux" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/latex/main.bcf" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/latex/main.bcf" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/latex/main.fdb_latexmk" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/latex/main.fdb_latexmk" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/latex/main.fls" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/latex/main.fls" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/latex/main.log" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/latex/main.log" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/latex/main.out" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/latex/main.pdf" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/latex/main.pdf" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/latex/main.run.xml" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/latex/main.run.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/latex/main.synctex.gz" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/latex/main.synctex.gz" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/latex/main.tex" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/latex/main.tex" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/results/latex/main.toc" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/latex/main.toc" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/mysrc/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/mysrc/main.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/mysrc/main_bash.sh" beforeDir="false" afterPath="$PROJECT_DIR$/mysrc/main_bash.sh" afterDir="false" />
     </list>
@@ -131,6 +140,7 @@
       <recent name="$PROJECT_DIR$/mysrc" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/assets/results/latex" />
       <recent name="$PROJECT_DIR$/assets/results/Final_metric" />
       <recent name="$PROJECT_DIR$/mysrc" />
     </key>
@@ -223,8 +233,7 @@
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="bundled-js-predefined-d6986cc7102b-6a121458b545-JavaScript-PY-251.25410.159" />
-        <option value="bundled-python-sdk-e0ed3721d81e-36ea0e71a18c-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-251.25410.159" />
+        <option value="bundled-python-sdk-1f77c24022e5-d902c0275401-com.jetbrains.pycharm.community.sharedIndexes.bundled-PC-252.26830.99" />
       </set>
     </attachedChunks>
   </component>
@@ -506,7 +515,10 @@
       <workItem from="1760090599384" duration="376000" />
       <workItem from="1760183915884" duration="293000" />
       <workItem from="1760398188454" duration="38000" />
-      <workItem from="1760536201743" duration="1759000" />
+      <workItem from="1760536201743" duration="4292000" />
+      <workItem from="1760544075616" duration="864000" />
+      <workItem from="1760571168617" duration="3264000" />
+      <workItem from="1760644557425" duration="6634000" />
     </task>
     <task id="LOCAL-00050" summary="Исправил прогу">
       <option name="closed" value="true" />
@@ -919,17 +931,22 @@
             <list>
               <RecentGroup>
                 <option name="FILTER_VALUES">
+                  <option value="daemons" />
+                </option>
+              </RecentGroup>
+              <RecentGroup>
+                <option name="FILTER_VALUES">
+                  <option value="clusters_diff" />
+                </option>
+              </RecentGroup>
+              <RecentGroup>
+                <option name="FILTER_VALUES">
                   <option value="master" />
                 </option>
               </RecentGroup>
               <RecentGroup>
                 <option name="FILTER_VALUES">
                   <option value="temp" />
-                </option>
-              </RecentGroup>
-              <RecentGroup>
-                <option name="FILTER_VALUES">
-                  <option value="daemons" />
                 </option>
               </RecentGroup>
             </list>
@@ -966,6 +983,17 @@
         <entry key="MAIN">
           <value>
             <State>
+              <option name="FILTERS">
+                <map>
+                  <entry key="branch">
+                    <value>
+                      <list>
+                        <option value="daemons" />
+                      </list>
+                    </value>
+                  </entry>
+                </map>
+              </option>
               <option name="GRAPH_OPTIONS">
                 <list>
                   <option value="Base" />
