@@ -389,9 +389,9 @@ def main():
 def process_combination_wrapper(sysargv5, arg1, sysargv3):
     all_daemon_results = research(sysargv3,sysargv5,
         r_values=[28, 28, 28 + deviation],
-        ts_size=np.array([how_many_gaps + 100 + sysargv5] + list(sizes)),
-        how_many_gaps=how_many_gaps,
-        test_size_constant=prediction_size
+        ts_size=np.array([1500 + 100 + sysargv5] + list(sizes)),
+        how_many_gaps=1500,
+        test_size_constant=int(sys.argv[2])
     )
     return all_daemon_results
 
@@ -399,9 +399,9 @@ def process_combination_wrapper(sysargv5, arg1, sysargv3):
 def process_combination_added_wrapper(sysargv3, arg1, sysargv5):
     all_daemon_results = research(sysargv3,sysargv3=5,
         r_values=[28, 28, 28 + deviation],
-        ts_size=np.array([how_many_gaps + 100 + sysargv5] + list(sizes)),
-        how_many_gaps=how_many_gaps,
-        test_size_constant=prediction_size
+        ts_size=np.array([1500 + 100 + sysargv5] + list(sizes)),
+        how_many_gaps=1500,
+        test_size_constant=int(sys.argv[2])
     )
     return all_daemon_results
 

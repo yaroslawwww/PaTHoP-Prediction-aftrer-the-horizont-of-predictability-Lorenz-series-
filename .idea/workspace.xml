@@ -6,26 +6,7 @@
   <component name="ChangeListManager">
     <list default="true" id="9e1e6812-1247-41d9-847f-fac7be77fba0" name="Changes" comment="assets">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets" beforeDir="false" afterPath="$PROJECT_DIR$/assets" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/Daemon/daemon.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/Daemon/daemon.ipynb" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/centroids_diff/plot_avg_clusters_count.png" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/centroids_diff/plot_avg_clusters_count.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/centroids_diff/plot_avg_distance.png" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/centroids_diff/plot_avg_distance.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/centroids_diff/x.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/centroids_diff/x.ipynb" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/deviations/deviations.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/deviations/deviations.ipynb" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/dtw/dtw.ipynb" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/dtw/dtw.ipynb" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/dtw/rows.png" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/dtw/rows.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/latex/main.aux" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/latex/main.aux" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/latex/main.bcf" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/latex/main.bcf" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/latex/main.fdb_latexmk" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/latex/main.fdb_latexmk" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/latex/main.fls" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/latex/main.fls" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/latex/main.log" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/latex/main.log" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/latex/main.out" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/latex/main.pdf" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/latex/main.pdf" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/latex/main.run.xml" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/latex/main.run.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/latex/main.synctex.gz" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/latex/main.synctex.gz" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/latex/main.tex" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/latex/main.tex" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/results/latex/main.toc" beforeDir="false" afterPath="$PROJECT_DIR$/assets/results/latex/main.toc" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/mysrc/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/mysrc/main.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/mysrc/bash" beforeDir="false" afterPath="$PROJECT_DIR$/mysrc/bash" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/mysrc/main_bash.sh" beforeDir="false" afterPath="$PROJECT_DIR$/mysrc/main_bash.sh" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -59,7 +40,7 @@
         <entry key="$PROJECT_DIR$/assets" value="ccaf5915654db0045909004c193229a571147689" />
       </map>
     </option>
-    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/assets" />
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
     <option name="ROOT_SYNC" value="DONT_SYNC" />
   </component>
   <component name="GitHubPullRequestSearchHistory">{
@@ -112,6 +93,7 @@
     &quot;Python.TimeSeries.executor&quot;: &quot;Run&quot;,
     &quot;Python.WishartClusterizationAlgorithm.executor&quot;: &quot;Run&quot;,
     &quot;Python.dtw.executor&quot;: &quot;Run&quot;,
+    &quot;Python.dynamic_selector.executor&quot;: &quot;Run&quot;,
     &quot;Python.interactiveshell.executor&quot;: &quot;Debug&quot;,
     &quot;Python.main.executor&quot;: &quot;Run&quot;,
     &quot;Python.temp.executor&quot;: &quot;Run&quot;,
@@ -123,7 +105,7 @@
     &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
     &quot;SHELLCHECK.PATH&quot;: &quot;/home/yarik/.local/share/JetBrains/PyCharmCE2025.1/Shell Script/shellcheck&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;master&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;temp&quot;,
     &quot;last_opened_file_path&quot;: &quot;/home/yarik/git-reps&quot;,
     &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
     &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
@@ -519,6 +501,7 @@
       <workItem from="1760544075616" duration="864000" />
       <workItem from="1760571168617" duration="3264000" />
       <workItem from="1760644557425" duration="6634000" />
+      <workItem from="1761257962909" duration="5304000" />
     </task>
     <task id="LOCAL-00050" summary="Исправил прогу">
       <option name="closed" value="true" />
@@ -1071,6 +1054,7 @@
     <SUITE FILE_PATH="coverage/Prediction_after_the_horizont_of_predictability$Predictions.coverage" NAME="Predictions Coverage Results" MODIFIED="1739956483588" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/mysrc" />
     <SUITE FILE_PATH="coverage/PaTHoP$WishartClusterizationAlgorithm.coverage" NAME="WishartClusterizationAlgorithm Coverage Results" MODIFIED="1744487229084" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/mysrc" />
     <SUITE FILE_PATH="coverage/Prediction_after_the_horizont_of_predictability$theory.coverage" NAME="theory Coverage Results" MODIFIED="1738238377102" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/archive" />
+    <SUITE FILE_PATH="coverage/PaTHoP$dynamic_selector.coverage" NAME="dynamic_selector Coverage Results" MODIFIED="1761260307927" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/mysrc" />
     <SUITE FILE_PATH="coverage/PaTHoP$zero_case_main.coverage" NAME="zero_case_main Coverage Results" MODIFIED="1744486420103" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/mysrc" />
     <SUITE FILE_PATH="coverage/Prediction_after_the_horizont_of_predictability$interactiveshell.coverage" NAME="interactiveshell Coverage Results" MODIFIED="1735130768646" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$USER_HOME$/anaconda3/lib/python3.12/site-packages/IPython/core" />
     <SUITE FILE_PATH="coverage/PaTHoP$dtw.coverage" NAME="dtw Coverage Results" MODIFIED="1760023558110" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/mysrc" />
